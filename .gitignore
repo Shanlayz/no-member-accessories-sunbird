@@ -1,0 +1,6 @@
+node_modules/
+target/
+*.log
+.DS_Store
+Thumbs.db
+pasted-image*.png
