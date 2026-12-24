@@ -1,8 +1,13 @@
 # No Member Accessories for Sunbird Phoenix
 
-Remove Discord personalization accessories without fragile CSS selectors. The primary edition is a small **Rust/WebAssembly plugin** designed to minimize member-list processing overhead.
+**Windows x86-64** · Rust and WebAssembly · Sunbird for Discord Phoenix
 
-[Download v0.1.0](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.1.0) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues) · [Changelog](CHANGELOG.md)
+Choose which cosmetic fields to filter from Discord member updates. The Lite edition has five independent switches and leaves messages and profile requests alone.
+
+[Install Lite](#install-the-rustwasm-edition) · [Download v0.1.0](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.1.0) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues) · [Changelog](CHANGELOG.md) · [More Sunbird projects](https://github.com/Shanlayz/sunbird#projects-by-shanlayz)
+
+> [!NOTE]
+> Cosmetics can still appear in chat, DMs and profile cards. For a visual change, see the [QuickCSS rules for avatar decorations and DM nameplates](https://github.com/Shanlayz/sunbird/blob/main/docs/quickcss.md#hide-avatar-decorations-and-dm-nameplates).
 
 ## Install the Rust/WASM edition
 
@@ -19,7 +24,7 @@ You can also download `no-member-accessories-lite.wasm` from the release and ins
 
 ## What it removes
 
-| Setting | What is removed | Discord fields cleaned |
+| Setting | Target | Fields removed from matching updates |
 | --- | --- | --- |
 | Remove nameplates | Animated and coloured nameplate backgrounds | `collectibles`, `nameplate` |
 | Remove clan tags | Clan/guild tag text and badges beside names | `primary_guild` |
@@ -42,7 +47,7 @@ It has no REST response interceptors and does not process message-create, messag
 
 Removing animated accessories can reduce rendering work, but **no FPS, memory, or battery improvement is guaranteed or benchmarked yet**. Lite intentionally leaves accessories in unrelated message, profile, DM, and API payloads when those paths are outside its member-focused scope.
 
-## Optional full-coverage JavaScript edition
+## Optional JavaScript edition
 
 `no-member-accessories.js` remains available for users who prefer broader cleanup over lower processing overhead. It covers 18 gateway event types and four read-only REST response prefixes, requiring `gateway` and `discord-read` permissions.
 
