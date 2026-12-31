@@ -1,6 +1,6 @@
 [package]
 name    = "no-member-accessories-lite"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
 
@@ -8,4 +8,5 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-sunbird-sdk = { git = "https://github.com/sunbird-tools/sunbird", rev = "9db86e4db7684ae6e87b6b57312d87974348c622" }
+json-event-parser = "0.3"
+sunbird-sdk = { git = "https://github.com/sunbird-tools/sunbird", rev = "b0b1c56af6d7c29420aead0377376f0e408c689f" }
