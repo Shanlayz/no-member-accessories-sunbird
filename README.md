@@ -2,9 +2,9 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.0](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.0) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.1-rc.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1-rc.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
-## Update from v0.1.0 or v0.2.0
+## Update from an earlier version
 
 If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. When upgrading from v0.1.0, review the two additional [Discord API permissions](#permissions) and choose **Allow and Update**. Your five switches carry over.
 
@@ -22,10 +22,10 @@ After updating, open Lite's settings and select **Refresh cached members**. A fu
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.0/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.1-rc.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.0/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Phoenix. URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.1-rc.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Phoenix. URL and file installs require manual updates.
 
 ## Choose what to hide
 
@@ -39,13 +39,13 @@ Open the gear beside **No Member Accessories Lite**. All five switches start on 
 | Remove display-name styles | Custom fonts, colors and name effects |
 | Remove profile-theme effects | Profile theme colors and animated effects |
 
-Incoming data is filtered automatically. For people restored from the local cache, select **Refresh cached members**. Lite reads cached message authors and queues account-scoped local updates; it does not fetch profiles or replay message text. People without a cached message still depend on incoming-event filtering. Cache refresh is deliberately manual: background SQL work can exceed Sunbird's short gateway-rewrite wait and let a member event through unfiltered. Turning off all five switches stops event listening and cancels a pending manual refresh. The optional CSS below is independent.
+Incoming data is filtered automatically. For people restored from the local cache, select **Refresh cached members**. Lite reads cached guild members and users, plus cached message authors, then queues account-scoped local updates; it does not fetch profiles or replay message text. People without cached member/user or message records still depend on incoming-event filtering. Cache refresh is deliberately manual: background SQL work can exceed Sunbird's short gateway-rewrite wait and let a member event through unfiltered. Turning off all five switches stops event listening and cancels a pending manual refresh. The optional CSS below is independent.
 
 ## Check that filtering is active
 
-Open a server member list and select **Refresh cached members**, then **Show filter activity**. The report separates nameplates, clan tags, avatar decorations, name styles and profile effects, and also counts gateway updates, API responses and queued cached-author refreshes. One update can contain many fields or members. A zero category count means Lite has not changed that category on an incoming payload.
+Open a server member list and select **Refresh cached members**, then **Show filter activity**. The report separates nameplates, clan tags, avatar decorations, name styles and profile effects, and also counts gateway updates, API responses and queued cached-user updates. One update can contain many fields or members. A zero category count means Lite has not changed that category on an incoming payload.
 
-The packaged component passes Sunbird's runtime tests. Synthetic cache-merge checks also execute the relevant user decoder and merge routines from both supported Windows Phoenix executables. **Live Windows rendering on v0.9.0 still needs confirmation.** Desktop Sunbird skips startup `READY` rewrites over 2 MiB and passes `READY_SUPPLEMENTAL` through unchanged; the refresh worker covers cached message authors, not every possible cache-only user.
+The packaged component passes Sunbird's runtime tests. Synthetic cache-merge checks also execute the relevant user decoder and merge routines from both supported Windows Phoenix executables. **Live Windows rendering on v0.9.0 still needs confirmation.** Desktop Sunbird skips startup `READY` rewrites over 2 MiB and passes `READY_SUPPLEMENTAL` through unchanged; the refresh worker covers cached guild members, users and message authors, not every possible cache-only user.
 
 If something still appears, turn off overlapping plugins such as **No Profile Themes** and the [older JavaScript edition](no-member-accessories.js), then restart. When reporting a problem, include your Sunbird and Phoenix versions, the affected view, your switches and the category counts. Leave out private messages and account data.
 
@@ -57,17 +57,17 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.0/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.1-rc.1/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
 
 ## Permissions
 
-Sunbird lists **Gateway events** and **Event rewrites** for filtering updates and local cache refreshes. Version 0.2.0 introduced **Discord API reads** and **Discord API writes** for response interception; v0.3.0 adds no permissions. These permissions are broad. This build filters selected successful GET responses already requested by Phoenix, reads cached message authors and queues account-scoped local updates. It sends no requests, changes no outgoing messages and logs no message or profile content.
+Sunbird lists **Gateway events** and **Event rewrites** for filtering updates and local cache refreshes. Version 0.2.0 introduced **Discord API reads** and **Discord API writes** for response interception; later builds add no permissions. These permissions are broad. This build filters selected successful GET responses already requested by Phoenix, reads cached users, guild members and message authors, then queues account-scoped local updates. It sends no requests, changes no outgoing messages and logs no message or profile content.
 
 ## Development
 
-See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.0) includes the WASM, SHA-256 and optional CSS.
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1-rc.1) includes the WASM, SHA-256 and optional CSS.
 
 [GPL-3.0-or-later](LICENSE)

@@ -44,7 +44,8 @@ impl Scope {
             | "merged_members"
             | "added_members"
             | "mentions"
-            | "inviter",
+            | "inviter"
+            | "presence",
          ) => Self::Person,
          (
             _,
@@ -52,7 +53,6 @@ impl Scope {
             | "relationships"
             | "private_channels"
             | "presences"
-            | "presence"
             | "voice_states"
             | "ops"
             | "item"
@@ -101,10 +101,13 @@ impl<'a> Input<'a> {
 
 fn category(key: &str) -> Option<usize> {
    match key {
-      "nameplate" => Some(0),
+      "nameplate" | "nameplate_sku_id" => Some(0),
       "primary_guild" | "clan" => Some(1),
-      "avatar_decoration_data" => Some(2),
-      "display_name_styles" => Some(3),
+      "avatar_decoration_data" | "avatar_decoration_sku_id" => Some(2),
+      "display_name_styles"
+      | "display_name_font_id"
+      | "display_name_effect_id"
+      | "display_name_colors" => Some(3),
       "theme_colors" | "profile_effect" => Some(4),
       _ => None,
    }
@@ -187,6 +190,7 @@ pub(super) fn rewrite_counted(
    Some((output, changed))
 }
 
+#[cfg(test)]
 pub(super) fn rewrite(text: &str, fields: &[&str], person: bool) -> Option<String> {
    rewrite_counted(text, fields, person).map(|(text, _)| text)
 }

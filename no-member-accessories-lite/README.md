@@ -1,8 +1,8 @@
 # No Member Accessories Lite · Build and test
 
-[Install or update the plugin](../README.md) · [Release files](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.0)
+[Install or update the plugin](../README.md) · [Release files](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1-rc.1)
 
-Lite is a Rust WebAssembly component for Windows x86-64 Phoenix. Version 0.3.0 uses the [Sunbird v0.9.0 SDK and runtime](https://github.com/sunbird-tools/sunbird/tree/b0b1c56af6d7c29420aead0377376f0e408c689f) and sets `min-sunbird` to `2026.12.31.0135`.
+Lite is a Rust WebAssembly component for Windows x86-64 Phoenix. Version 0.3.1-rc.1 uses the [Sunbird v0.9.0 SDK and runtime](https://github.com/sunbird-tools/sunbird/tree/b0b1c56af6d7c29420aead0377376f0e408c689f) and sets `min-sunbird` to `2026.12.31.0135`.
 
 ## How filtering works
 
@@ -12,15 +12,15 @@ The [filter](src/filter.rs) follows known paths to users, members and profiles. 
 
 | Saved setting | Fields cleared |
 | --- | --- |
-| `nameplates` | `nameplate`, `collectibles.nameplate` |
+| `nameplates` | `nameplate`, `nameplate_sku_id`, `collectibles.nameplate` |
 | `clanTags` | `primary_guild` (disabled identity), `clan` on a person |
-| `avatarDecorations` | `avatar_decoration_data` |
-| `nameStyles` | `display_name_styles` |
+| `avatarDecorations` | `avatar_decoration_data`, `avatar_decoration_sku_id` |
+| `nameStyles` | `display_name_styles`, `display_name_font_id`, `display_name_effect_id`, `display_name_colors` |
 | `profileThemes` | `theme_colors`, `profile_effect` |
 
 `json-event-parser` scans the input once and copies the untouched spans. This preserves the spelling of unrelated numbers and strings and avoids constructing a second JSON tree in the guest. Parse errors discard the entire edit. Only category counters and queued-refresh counts are retained for diagnostics.
 
-The [refresh worker](src/refresh.rs) runs only when **Refresh cached members** is pressed. It reads the newest cached message for each author and queues an account-scoped local `MESSAGE_UPDATE`. The update contains only routing ids and the filtered author: message text, reactions, embeds, attachments, member state and reply-ping flags are omitted. It uses detached copies, never writes the cache directly and stops when settings or the front account change. This follows the official `edit-users` plugin's supported refresh approach, but sends no profile requests. Automatic background refresh is intentionally not used: its SQL work can hold Sunbird's single plugin session beyond the 20 ms gateway-rewrite wait and let rapid member events through unfiltered.
+The [refresh worker](src/refresh.rs) runs only when **Refresh cached members** is pressed. It joins cached `members` to cached `users`, then queues account-scoped `GUILD_MEMBER_UPDATE` payloads preserving each cached nickname, role list and guild id while removing selected cosmetics and omitting stale presence. It also reads the newest cached message for each author and queues a local `MESSAGE_UPDATE` containing only routing ids and the filtered author: message text, reactions, embeds, attachments, member state and reply-ping flags are omitted. It uses detached copies, never writes the cache directly and stops when settings or the front account change. This follows the official `edit-users` plugin's supported refresh approach and Phoenix's own member-update reducer, but sends no profile requests. Automatic background refresh is intentionally not used: its SQL work can hold Sunbird's single plugin session beyond the 20 ms gateway-rewrite wait and let rapid member events through unfiltered.
 
 The SDK declares `rewrite` and `discord_write`. The packaged component also imports the gateway and Discord interfaces used by those hooks. Sunbird reports four permissions: **Gateway events**, **Event rewrites**, **Discord API reads** and **Discord API writes**. Lite registers no outgoing request hooks.
 
@@ -51,7 +51,7 @@ npm run test:component
 
 The Rust tests include all 32 switch combinations, escaped keys, invalid input and repeat filtering. `npm test` covers the legacy JavaScript edition. `npm run test:component` runs the [WASM scenarios](../test/accessories_lite.rs), [cached-author refresh scenario](../test/accessories_refresh.rs) and [theme import test](../test/theme_import.rs) in the pinned Sunbird checkout. It temporarily adds three integration test files to that checkout, then removes them. Use a writable checkout and the same Rust nightly for both projects.
 
-The harness loads the packaged WASM on Sunbird's Windows stand-in. It checks startup, all 26 event types, selected GET responses, switch changes, disabling and re-enabling, activity counters and CSS copying. Stress cases cover 3,500 decorated users, 24,000 users with sparse data, 12,000 unrelated channels and a 1,000-member chunk. The refresh scenario checks repeated manual cached-author updates and confirms that private message text is not replayed. Theme tests check that both rules import in light and dark modes.
+The harness loads the packaged WASM on Sunbird's Windows stand-in. It checks startup, all 26 event types, selected GET responses, switch changes, disabling and re-enabling, activity counters and CSS copying. Stress cases cover 3,500 decorated users, 24,000 users with sparse data, 12,000 unrelated channels and a 1,000-member chunk. The refresh scenario checks repeated manual cached-user updates and confirms that private message text is not replayed. Theme tests check that both rules import in light and dark modes.
 
 ### Phoenix cache-merge probe
 
@@ -73,8 +73,8 @@ The [181-event fixture](../test/events/windows.events) came from `sigscan <Disco
 
 1. Disable other cosmetic filters and any companion CSS. Enable all five Lite switches, quit from the tray and reopen Phoenix.
 2. Compare decorated members in the server list, chat history, a new message, a DM and a profile card. In the server list confirm that server nameplates and clan badges disappear while usernames, role colors, presence, avatars and APP badges remain.
-3. Select **Refresh cached members**, then **Show filter activity**. Confirm the affected category counts and cached-author count.
+3. Select **Refresh cached members**, then **Show filter activity**. Confirm the affected category counts and cached-user update count.
 4. Turn off one switch, restart and confirm that category returns while the others stay hidden. Repeat for the remaining categories.
 5. Turn off all five switches and restart. Check that the original appearance returns, event counters stay at zero and pending refreshes stop. Test optional CSS separately.
 
-The stand-in verifies data sent to the client, and the binary probe verifies local cache semantics. Actual window rendering and performance require this separate Windows check. Desktop Sunbird passes through `READY` over 2 MiB and only observes `READY_SUPPLEMENTAL`; cached-author refresh cannot cover people who have no cached message.
+The stand-in verifies data sent to the client, and the binary probe verifies local cache semantics. Actual window rendering and performance require this separate Windows check. Desktop Sunbird passes through `READY` over 2 MiB and only observes `READY_SUPPLEMENTAL`; cached-user refresh cannot cover people who have no cached member/user or message record.

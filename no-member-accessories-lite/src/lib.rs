@@ -128,6 +128,7 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
    let mut fields = Vec::with_capacity(7);
    if options.nameplates {
       fields.push("nameplate");
+      fields.push("nameplate_sku_id");
    }
    if options.clan_tags {
       fields.push("primary_guild");
@@ -135,9 +136,13 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
    }
    if options.avatar_decorations {
       fields.push("avatar_decoration_data");
+      fields.push("avatar_decoration_sku_id");
    }
    if options.name_styles {
       fields.push("display_name_styles");
+      fields.push("display_name_font_id");
+      fields.push("display_name_effect_id");
+      fields.push("display_name_colors");
    }
    if options.profile_themes {
       fields.push("theme_colors");
@@ -271,7 +276,7 @@ struct NoMemberAccessoriesLite;
    grants: [rewrite, discord_write],
    restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.0",
+   version: "0.3.1-rc.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -289,12 +294,13 @@ impl Plugin for NoMemberAccessoriesLite {
          (
             "refresh",
             "Refresh cached members",
-            "Inspect cached message authors on this account and hide their selected cosmetics.",
+            "Inspect cached users and guild members on this account and hide their selected \
+             cosmetics.",
          ),
          (
             "activity",
             "Show filter activity",
-            "See which categories changed and how many cached authors were refreshed.",
+            "See which categories changed and how many cached-user updates were queued.",
          ),
       ] {
          specs.push(Spec {
@@ -329,7 +335,7 @@ impl Plugin for NoMemberAccessoriesLite {
          "copyCss" => copy_css(),
          "refresh" => {
             if refresh::manual(Hook::Work.into()) {
-               toast("Refreshing cached message authors on this account.");
+               toast("Refreshing cached users and guild members on this account.");
             } else {
                toast("Turn on at least one cosmetic switch and sign in first.");
             }
@@ -340,7 +346,7 @@ impl Plugin for NoMemberAccessoriesLite {
             toast(&format!(
                "Changes: {nameplates} nameplates, {clans} clan tags, {decorations} avatar \
                 decorations, {styles} name styles, {themes} profile effects. {} gateway updates, \
-                {} API responses; {} cached-author updates queued.",
+                {} API responses; {} cached-user updates queued.",
                GATEWAY_EDITS.get(),
                API_EDITS.get(),
                refresh::refreshed()
@@ -461,13 +467,34 @@ mod tests {
    fn selected_fields_leave_unrelated_collectibles_alone() {
       assert_eq!(selected_fields(&all_options()), [
          "nameplate",
+         "nameplate_sku_id",
          "primary_guild",
          "clan",
          "avatar_decoration_data",
+         "avatar_decoration_sku_id",
          "display_name_styles",
+         "display_name_font_id",
+         "display_name_effect_id",
+         "display_name_colors",
          "theme_colors",
          "profile_effect",
       ]);
+   }
+
+   #[test]
+   fn flattened_member_cosmetics_clear_without_touching_roles_or_presence() {
+      let fields = selected_fields(&all_options());
+      let input = r#"{"member":{"nameplate_sku_id":"123","avatar_decoration_sku_id":"234","display_name_font_id":3,"display_name_effect_id":2,"display_name_colors":[1,2],"roles":["5"],"nick":"keep"},"presence":{"nameplate_sku_id":"123","status":"online","client_status":{"desktop":"online"}}}"#;
+      let output = filter::rewrite(input, &fields, false).expect("flattened member cosmetics");
+      assert!(output.contains(r#""nameplate_sku_id":null"#));
+      assert!(output.contains(r#""avatar_decoration_sku_id":null"#));
+      assert!(output.contains(r#""display_name_font_id":null"#));
+      assert!(output.contains(r#""display_name_effect_id":null"#));
+      assert!(output.contains(r#""display_name_colors":null"#));
+      assert!(output.contains(r#""roles":["5"]"#));
+      assert!(output.contains(r#""nick":"keep""#));
+      assert!(output.contains(r#""status":"online""#));
+      assert!(output.contains(r#""client_status":{"desktop":"online"}"#));
    }
 
    #[test]
@@ -479,7 +506,11 @@ mod tests {
       };
       assert_eq!(selected_fields(&options), [
          "avatar_decoration_data",
+         "avatar_decoration_sku_id",
          "display_name_styles",
+         "display_name_font_id",
+         "display_name_effect_id",
+         "display_name_colors",
          "theme_colors",
          "profile_effect",
       ]);

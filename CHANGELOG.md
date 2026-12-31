@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1-rc.1] - 2027-01-01
+
+Release candidate. Live Windows confirmation is required before a stable catalog update.
+
+### Fixed
+
+- Refresh cached `members` joined with cached `users` through Phoenix's own `GUILD_MEMBER_UPDATE` reducer. The v0.3.0 message-author-only refresh could miss member-list nameplates that never occur in message data.
+- Preserve cached guild ids, nicknames, roles and other member state, while omitting stale presence from local member updates.
+- Cover flattened member-profile cosmetics: `nameplate_sku_id`, `avatar_decoration_sku_id`, `display_name_font_id`, `display_name_effect_id` and `display_name_colors`.
+- Treat member-list `presence` objects as cosmetic-bearing data without changing status or client indicators.
+- Count selected fields changed by local cache refreshes in the per-category activity report.
+
+### Verification
+
+- The real Phoenix `GUILD_MEMBER_UPDATE` handler accepts the synthetic cached member and reaches its user merge with a null nameplate and disabled clan identity. Packaged-WASM scenarios cover both nested and flattened cosmetics. Actual window rendering remains unverified.
+
 ## [0.3.0] - 2026-12-31
 
 ### Fixed

@@ -16,6 +16,7 @@ use crate::{
          current_user,
          defer,
       },
+      json::Value,
       log::{
          Level,
          write,
@@ -71,7 +72,7 @@ pub(super) fn refreshed() -> u32 {
    STATE.with_borrow(|state| state.refreshed)
 }
 
-/// Manually inspect the newest cached message authors on the current account.
+/// Manually inspect cached guild members, users and message authors on this account.
 pub(super) fn manual(work: u32) -> bool {
    if !enabled() {
       return false;
@@ -162,7 +163,7 @@ async fn refresh_one(message: u64, target: Destination, epoch: u64) -> bool {
    let Some(author) = json.get("author") else {
       return false;
    };
-   let Some(filtered) = filter::rewrite(&author.to_text(), &fields, true) else {
+   let Some((filtered, changes)) = filter::rewrite_counted(&author.to_text(), &fields, true) else {
       return false;
    };
    json.set("author", &filtered);
@@ -175,7 +176,10 @@ async fn refresh_one(message: u64, target: Destination, epoch: u64) -> bool {
       return false;
    }
    match enqueue_for(target, "MESSAGE_UPDATE", &json.to_text()) {
-      Ok(()) => true,
+      Ok(()) => {
+         super::record(changes);
+         true
+      },
       Err(error) => {
          write(
             Level::Debug,
@@ -184,6 +188,97 @@ async fn refresh_one(message: u64, target: Destination, epoch: u64) -> bool {
          false
       },
    }
+}
+
+/// Rebuild one member update only from this account's cached member and user.
+/// Nicknames, roles, timeouts and other member state stay exactly as cached.
+fn refresh_member(key: &str, user: &str, member: &str, target: Destination, epoch: u64) -> bool {
+   if !active(epoch, target) {
+      return false;
+   }
+   let Some((guild, key_user)) = key.split_once(':') else {
+      return false;
+   };
+   let (Ok(guild), Ok(key_user)) = (guild.parse::<u64>(), key_user.parse::<u64>()) else {
+      return false;
+   };
+   let Some(member) = Value::parse(member) else {
+      return false;
+   };
+   let Some(user) = Value::parse(user) else {
+      return false;
+   };
+   let Some(id) = user.get("id").and_then(|id| id.unsigned()) else {
+      return false;
+   };
+   if id != key_user
+      || member
+         .get("user_id")
+         .and_then(|known| known.unsigned())
+         .is_some_and(|known| known != id)
+   {
+      return false;
+   }
+   member.set("user", &user.to_text());
+   member.set("guild_id", &format!("\"{guild}\""));
+   member.set("user_id", &format!("\"{id}\""));
+   // A member update is not a presence update. Never replay stale presence.
+   member.remove("presence");
+   let fields = super::FILTER.with_borrow(|fields| fields.clone());
+   let Some((update, changes)) = filter::rewrite_counted(&member.to_text(), &fields, true) else {
+      return false;
+   };
+   if !active(epoch, target) {
+      return false;
+   }
+   match enqueue_for(target, "GUILD_MEMBER_UPDATE", &update) {
+      Ok(()) => {
+         super::record(changes);
+         true
+      },
+      Err(error) => {
+         write(
+            Level::Debug,
+            &format!("Cached guild member refresh skipped: {}", error.name()),
+         );
+         false
+      },
+   }
+}
+
+async fn refresh_members(target: Destination, epoch: u64) -> u32 {
+   let rows = sql(
+      format!(
+         "SELECT m.k, CAST(u.v AS TEXT), CAST(m.v AS TEXT) FROM members m JOIN users u ON \
+          substr(m.k, -20) = u.k WHERE json_type(CAST(u.v AS TEXT), '$.id') = 'text' LIMIT \
+          {PEOPLE_LIMIT}"
+      ),
+      Vec::new(),
+   )
+   .await;
+   let rows = match rows {
+      Ok(rows) => rows,
+      Err(error) => {
+         write(
+            Level::Warn,
+            &format!("Reading cached guild members: {error}"),
+         );
+         return 0;
+      },
+   };
+   let mut changed = 0_u32;
+   for row in rows.rows {
+      let [key, user, member] = row.as_slice() else {
+         continue;
+      };
+      let (Some(key), Some(user), Some(member)) = (text(key), text(user), text(member)) else {
+         continue;
+      };
+      if refresh_member(&key, &user, &member, target, epoch) {
+         changed = changed.saturating_add(1);
+      }
+   }
+   changed
 }
 
 pub(super) async fn drain() {
@@ -224,7 +319,7 @@ pub(super) async fn drain() {
       },
    };
    let messages = newest(&people, target, epoch).await;
-   let mut changed = 0_u32;
+   let mut changed = refresh_members(target, epoch).await;
    for message in messages {
       if !active(epoch, target) {
          break;
