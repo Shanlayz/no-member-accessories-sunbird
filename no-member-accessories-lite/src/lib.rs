@@ -90,6 +90,7 @@ enum Hook {
    Rewrite,
    Channels,
    Members,
+   Work,
 }
 
 // Desktop rewrites READY via the session handler. READY_SUPPLEMENTAL only
@@ -146,6 +147,7 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
 }
 
 mod filter;
+#[cfg(target_arch = "wasm32")] mod refresh;
 
 #[cfg(target_arch = "wasm32")]
 thread_local! {
@@ -154,6 +156,16 @@ thread_local! {
    static RESPONSES: RefCell<Vec<Interceptor>> = const { RefCell::new(Vec::new()) };
    static GATEWAY_EDITS: Cell<u32> = const { Cell::new(0) };
    static API_EDITS: Cell<u32> = const { Cell::new(0) };
+   static CATEGORY_EDITS: [Cell<u32>; 5] = const { [const { Cell::new(0) }; 5] };
+}
+
+#[cfg(target_arch = "wasm32")]
+fn record(changes: [u32; 5]) {
+   CATEGORY_EDITS.with(|counts| {
+      for (count, changed) in counts.iter().zip(changes) {
+         count.set(count.get().saturating_add(changed));
+      }
+   });
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -193,6 +205,7 @@ fn responses() -> Vec<Interceptor> {
 
 #[cfg(target_arch = "wasm32")]
 fn configure(options: &Options) -> Result<(), String> {
+   refresh::reset(Hook::Work.into());
    let fields = selected_fields(options);
    if fields.is_empty() {
       FILTER.set(Vec::new());
@@ -225,8 +238,8 @@ fn configure(options: &Options) -> Result<(), String> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn strip(text: &str, person: bool) -> Option<String> {
-   FILTER.with_borrow(|fields| filter::rewrite(text, fields, person))
+fn strip(text: &str, person: bool) -> Option<(String, [u32; 5])> {
+   FILTER.with_borrow(|fields| filter::rewrite_counted(text, fields, person))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -258,7 +271,7 @@ struct NoMemberAccessoriesLite;
    grants: [rewrite, discord_write],
    restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.2.0",
+   version: "0.3.0",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -274,9 +287,14 @@ impl Plugin for NoMemberAccessoriesLite {
              manually.",
          ),
          (
+            "refresh",
+            "Refresh cached members",
+            "Inspect cached message authors on this account and hide their selected cosmetics.",
+         ),
+         (
             "activity",
             "Show filter activity",
-            "See how many updates changed since the plugin started.",
+            "See which categories changed and how many cached authors were refreshed.",
          ),
       ] {
          specs.push(Spec {
@@ -296,14 +314,36 @@ impl Plugin for NoMemberAccessoriesLite {
       }
    }
 
+   async fn account_switched(_user: u64) {
+      refresh::reset(Hook::Work.into());
+   }
+
+   async fn deferred(tag: Hook, _id: u64) {
+      if tag == Hook::Work {
+         refresh::drain().await;
+      }
+   }
+
    async fn setting_pressed(key: String) {
       match key.as_str() {
          "copyCss" => copy_css(),
+         "refresh" => {
+            if refresh::manual(Hook::Work.into()) {
+               toast("Refreshing cached message authors on this account.");
+            } else {
+               toast("Turn on at least one cosmetic switch and sign in first.");
+            }
+         },
          "activity" => {
+            let [nameplates, clans, decorations, styles, themes] =
+               CATEGORY_EDITS.with(|counts| counts.each_ref().map(Cell::get));
             toast(&format!(
-               "Filtered this session: {} gateway updates, {} API responses.",
+               "Changes: {nameplates} nameplates, {clans} clan tags, {decorations} avatar \
+                decorations, {styles} name styles, {themes} profile effects. {} gateway updates, \
+                {} API responses; {} cached-author updates queued.",
                GATEWAY_EDITS.get(),
-               API_EDITS.get()
+               API_EDITS.get(),
+               refresh::refreshed()
             ))
          },
          _ => {},
@@ -315,9 +355,10 @@ impl Plugin for NoMemberAccessoriesLite {
          payload.event().as_str(),
          "USER_UPDATE" | "GUILD_MEMBER_ADD" | "GUILD_MEMBER_UPDATE"
       );
-      if let Some(text) = strip(&payload.json().to_text(), person)
+      if let Some((text, changes)) = strip(&payload.json().to_text(), person)
          && set_raw_json(payload, &text).is_ok()
       {
+         record(changes);
          GATEWAY_EDITS.set(GATEWAY_EDITS.get().saturating_add(1));
       }
       rewrite_handler::Verdict::Keep
@@ -347,7 +388,8 @@ impl Plugin for NoMemberAccessoriesLite {
          _ => {},
       }
       let person = tag == Hook::Members || request.endpoint.as_deref() == Some("profile");
-      let body = strip(&body.text()?, person)?;
+      let (body, changes) = strip(&body.text()?, person)?;
+      record(changes);
       API_EDITS.set(API_EDITS.get().saturating_add(1));
       Some(Response { status, body })
    }
@@ -370,7 +412,7 @@ mod tests {
    #[test]
    fn touches_only_cosmetic_values_even_in_escaped_or_formatted_json() {
       let input = r#"{ "z":1.2500e+5, "user": { "primary_\u0067uild": {"tag":"a\\\"}","nested":[{},2]}, "id":18446744073709551615 }, "content":"\"primary_guild\":true" }"#;
-      let output = r#"{ "z":1.2500e+5, "user": { "primary_\u0067uild":null, "id":18446744073709551615 }, "content":"\"primary_guild\":true" }"#;
+      let output = r#"{ "z":1.2500e+5, "user": { "primary_\u0067uild":{"identity_enabled":false}, "id":18446744073709551615 }, "content":"\"primary_guild\":true" }"#;
       let fields = selected_fields(&all_options());
       assert_eq!(
          filter::rewrite(input, &fields, false).as_deref(),
@@ -385,13 +427,34 @@ mod tests {
       for text in [
          r#"{"user":{"primary_guild":{"tag":"X"}},"oops":"#,
          r#"{"user":{"primary_guild":{"tag":"X"}}} trailing"#,
-         r#"{"user":{"primary_guild":null}}"#,
+         r#"{"user":{"primary_guild":{"identity_enabled":false}}}"#,
          r#"{"embeds":[{"author":{"primary_guild":true}}]}"#,
          r#"{"user_settings":{"display_name_styles":true}}"#,
          "",
       ] {
          assert_eq!(filter::rewrite(text, &fields, false), None, "{text}");
       }
+   }
+
+   #[test]
+   fn phoenix_cache_merge_regressions_use_disabled_clans_and_keep_other_collectibles() {
+      let fields = selected_fields(&all_options());
+      let input = r#"{"user":{"id":"42","primary_guild":{"tag":"TAG","badge":"badge","identity_guild_id":"123","identity_enabled":true},"collectibles":{"nameplate":{"asset":"plate"},"other":{"id":"56"}}}}"#;
+      let output = r#"{"user":{"id":"42","primary_guild":{"identity_enabled":false},"collectibles":{"nameplate":null,"other":{"id":"56"}}}}"#;
+      // Executing Phoenix 2.0.102170 and 2.0.101989's own user merge shows
+      // `primary_guild:null` restores its old tag; identity_enabled=false
+      // clears the rendered identity.
+      assert_eq!(
+         filter::rewrite(input, &fields, false).as_deref(),
+         Some(output)
+      );
+      assert_eq!(filter::rewrite(output, &fields, false), None);
+      assert_eq!(
+         filter::rewrite(r#"{"user":{"primary_guild":null}}"#, &fields, false).as_deref(),
+         Some(r#"{"user":{"primary_guild":{"identity_enabled":false}}}"#)
+      );
+      let (_, categories) = filter::rewrite_counted(input, &fields, false).unwrap();
+      assert_eq!(categories, [1, 1, 0, 0, 0]);
    }
 
    #[test]
@@ -474,7 +537,12 @@ mod tests {
             ("profile_effect", 16),
          ] {
             assert_eq!(fields.contains(&key), mask & bit != 0);
-            assert_eq!(result.contains(&format!("\"{key}\":null")), mask & bit != 0);
+            let cleared = if key == "primary_guild" {
+               r#""primary_guild":{"identity_enabled":false}"#.to_owned()
+            } else {
+               format!("\"{key}\":null")
+            };
+            assert_eq!(result.contains(&cleared), mask & bit != 0);
          }
          assert_eq!(filter::rewrite(result, &fields, false), None);
          assert_eq!(fields.is_empty(), mask == 0);

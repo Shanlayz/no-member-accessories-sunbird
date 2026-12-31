@@ -37,7 +37,8 @@ fn clean_user() -> Value {
    json!({
       "id":"42", "username":"example", "global_name":"Example", "avatar":"face",
       "banner":"banner", "accent_color":123, "public_flags":64,
-      "primary_guild":null, "clan":null, "avatar_decoration_data":null,
+      "primary_guild":{"identity_enabled":false},
+      "clan":null, "avatar_decoration_data":null,
       "collectibles":{"nameplate":null,"other":{"id":"56"}}, "display_name_styles":null
    })
 }
@@ -131,7 +132,7 @@ fn bulk() {
          serde_json::from_str::<Value>(&output)
             .unwrap()
             .pointer(last),
-         Some(&Value::Null),
+         Some(&json!({"identity_enabled":false})),
          "{event}"
       );
    }
@@ -383,7 +384,10 @@ fn settings(session: &Session) {
       gateway::event("MESSAGE_CREATE").unwrap()
    ));
    switch(session, "clanTags", true);
-   assert_eq!(get(PROFILE, &source)["user"]["primary_guild"], Value::Null);
+   assert_eq!(
+      get(PROFILE, &source)["user"]["primary_guild"]["identity_enabled"],
+      false
+   );
    assert_eq!(
       frame(session, "USER_UPDATE", &user())["collectibles"],
       user()["collectibles"]
@@ -393,7 +397,7 @@ fn settings(session: &Session) {
    assert_eq!(frame(session, "USER_UPDATE", &user()), user());
    session.turn(true).unwrap();
    let restored = frame(session, "USER_UPDATE", &user());
-   assert_eq!(restored.get("primary_guild"), Some(&Value::Null));
+   assert_eq!(restored["primary_guild"]["identity_enabled"], false);
    assert_eq!(
       restored["avatar_decoration_data"],
       user()["avatar_decoration_data"]

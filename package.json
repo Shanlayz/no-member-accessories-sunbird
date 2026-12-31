@@ -1,6 +1,6 @@
 {
   "name": "no-member-accessories-sunbird",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Remove nameplates, clan tags, avatar decorations and name styles in Sunbird Phoenix",
   "type": "commonjs",

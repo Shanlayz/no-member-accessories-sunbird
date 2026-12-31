@@ -12,6 +12,7 @@ enum Scope {
    Resolved,
    PeopleMap,
    Clear,
+   Clan,
    Ignore,
 }
 
@@ -26,6 +27,7 @@ impl Scope {
          (Self::Collectibles, "nameplate") if fields.contains(&key) => Self::Clear,
          (Self::Collectibles | Self::Resolved, _) => Self::Ignore,
          (Self::Person, "collectibles") => Self::Collectibles,
+         (Self::Person, "primary_guild") if fields.contains(&key) => Self::Clan,
          (Self::Person, _) if fields.contains(&key) => Self::Clear,
          (_, "resolved") => Self::Resolved,
          (
@@ -97,10 +99,26 @@ impl<'a> Input<'a> {
    }
 }
 
+fn category(key: &str) -> Option<usize> {
+   match key {
+      "nameplate" => Some(0),
+      "primary_guild" | "clan" => Some(1),
+      "avatar_decoration_data" => Some(2),
+      "display_name_styles" => Some(3),
+      "theme_colors" | "profile_effect" => Some(4),
+      _ => None,
+   }
+}
+
 /// One streaming pass avoids a second JSON tree and thousands of host calls
 /// on large READY frames. Only copy text when there's an edit. An error
 /// anywhere abandons the whole rewrite, including earlier edits.
-pub(super) fn rewrite(text: &str, fields: &[&str], person: bool) -> Option<String> {
+pub(super) fn rewrite_counted(
+   text: &str,
+   fields: &[&str],
+   person: bool,
+) -> Option<(String, [u32; 5])> {
+   let mut changed = [0_u32; 5];
    let mut input = Input {
       bytes:  text.as_bytes(),
       offset: 0,
@@ -125,15 +143,37 @@ pub(super) fn rewrite(text: &str, fields: &[&str], person: bool) -> Option<Strin
          },
          JsonEvent::ObjectKey(key) => {
             scope = parents.last()?.child(&key, fields);
-            if matches!(scope, Scope::Clear | Scope::Ignore) {
+            if matches!(scope, Scope::Clear | Scope::Clan | Scope::Ignore) {
                let end_key = input.offset;
+               let value_start = input.offset;
                let already_null = input.skip_value()?;
+               if scope == Scope::Clan
+                  && text
+                     .get(value_start..input.offset)?
+                     .trim_start()
+                     .strip_prefix(':')?
+                     .trim_start()
+                     != r#"{"identity_enabled":false}"#
+               {
+                  // Phoenix treats null as "keep cached identity". An
+                  // explicit disabled identity clears the rendered tag.
+                  output.push_str(text.get(copied..end_key)?);
+                  output.push_str(r#":{"identity_enabled":false}"#);
+                  copied = input.offset;
+                  if let Some(category) = category(&key) {
+                     changed[category] = changed[category].saturating_add(1);
+                  }
+                  continue;
+               }
                if scope == Scope::Clear && !already_null {
                   // A missing property can mean "keep the cached value" in
                   // partial updates. Send an explicit clear only when present.
                   output.push_str(text.get(copied..end_key)?);
                   output.push_str(":null");
                   copied = input.offset;
+                  if let Some(category) = category(&key) {
+                     changed[category] = changed[category].saturating_add(1);
+                  }
                }
             }
          },
@@ -144,5 +184,9 @@ pub(super) fn rewrite(text: &str, fields: &[&str], person: bool) -> Option<Strin
       return None;
    }
    output.push_str(text.get(copied..)?);
-   Some(output)
+   Some((output, changed))
+}
+
+pub(super) fn rewrite(text: &str, fields: &[&str], person: bool) -> Option<String> {
+   rewrite_counted(text, fields, person).map(|(text, _)| text)
 }

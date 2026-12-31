@@ -28,7 +28,7 @@ function check(directory, crate, name) {
    const dest = join(cwd, "crates", directory, "tests", `${name}.rs`);
    copyFileSync(join(test, `${name}.rs`), dest, constants.COPYFILE_EXCL);
    try {
-      run("cargo", "test", "--release", "--locked", "-p", crate, "--test", name, "--", "--nocapture");
+      run("cargo", "test", "--release", "--locked", "-p", crate, "--test", name, "--", "--nocapture", "--test-threads=1");
    } finally {
       unlinkSync(dest);
    }
@@ -39,3 +39,4 @@ run("cargo", "build", "--release", "--locked", "-p", "stand-in", "-p", "plugin-h
 run(join(target, "release", windows ? "plugin-harness.exe" : "plugin-harness"),
    env.SUNBIRD_STAND_IN, join(events, "windows.events"), env.SUNBIRD_PLUGINS, "windows");
 check("plugin-harness", "plugin-harness", "accessories_lite");
+check("plugin-harness", "plugin-harness", "accessories_refresh");

@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0] - 2026-12-31
+
+### Fixed
+
+- Disable `primary_guild.identity_enabled` instead of writing `primary_guild: null`. Phoenix's cache merge treats null as “keep the cached identity,” which allowed server clan tags and badges to remain visible.
+- Refresh selected cosmetics on cached message authors with the new manual action. Account-scoped local updates contain routing ids and the filtered author only; private message text and other message state are not replayed. Automatic background refresh is avoided because it can displace rapid gateway rewrites.
+- Preserve unrelated collectibles when removing nameplates.
+
+### Added
+
+- **Refresh cached members** inspects authors on the current account without fetching profiles. Refreshes cancel on settings or account changes.
+- **Show filter activity** now separates all five cosmetic categories and reports queued cached-author refreshes.
+- A reproducible Unicorn probe exercises the real user decoder and cache merge in Phoenix `2.0.102170` and `2.0.101989`, alongside new packaged-WASM refresh scenarios.
+
+### Upgrading
+
+- The plugin ID and all five setting keys are unchanged, and v0.3.0 adds no permissions. Install the update, then select **Refresh cached members**. Actual Windows rendering still requires live confirmation.
+
 ## [0.2.0] - 2026-12-31
 
 ### Changed
