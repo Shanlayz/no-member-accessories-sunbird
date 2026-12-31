@@ -1,49 +1,63 @@
-# No Member Accessories Lite
+# No Member Accessories Lite · Build and test
 
-The performance-focused Rust/WebAssembly edition of No Member Accessories for Windows x86-64 Sunbird Phoenix.
+[Install or update the plugin](../README.md) · [Release files](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.2.0)
 
-## Install
+Lite is a Rust WebAssembly component for Windows x86-64 Phoenix. Version 0.2.0 uses the [Sunbird v0.9.0 SDK and runtime](https://github.com/sunbird-tools/sunbird/tree/b0b1c56af6d7c29420aead0377376f0e408c689f) and sets `min-sunbird` to `2026.12.31.0135`.
 
-1. Open **Settings → Sunbird → Plugins → + File**.
-2. Select `dist/no-member-accessories-lite.wasm`.
-3. Enable **No Member Accessories Lite** and restart Discord when prompted.
+## How filtering works
 
-All five category switches are enabled by default. Restart after changing them so existing data is refreshed.
+The [plugin](src/lib.rs) registers 26 gateway events. These cover startup, guilds, member lists, presences, user and relationship updates, DMs, messages, reactions, threads, voice and calls. Successful GET responses for profiles, messages, pins, search, relationships, DM channels, guild member lists and member searches also pass through the filter. Turning off every category releases both sets of subscriptions.
 
-## Why this edition exists
+The [filter](src/filter.rs) follows known paths to users, members and profiles. It replaces a selected value with JSON `null` when present. A partial update that omits a property can leave the previous value in a client cache. Lite leaves missing properties and existing `null` values alone.
 
-The Lite edition limits its work to **10 member-related gateway events**. It has no REST response interceptors and does not process message-create, message-update, voice, call, channel, or relationship traffic.
+| Saved setting | Fields cleared |
+| --- | --- |
+| `nameplates` | `nameplate`, `collectibles.nameplate` |
+| `clanTags` | `primary_guild`, `clan` on a person |
+| `avatarDecorations` | `avatar_decoration_data` |
+| `nameStyles` | `display_name_styles` |
+| `profileThemes` | `theme_colors`, `profile_effect` |
 
-Field removal uses Sunbird's native `remove_deep` host operation. One call removes the selected fields recursively, rather than walking every object in JavaScript.
+`json-event-parser` scans the input once and copies the untouched spans. This preserves the spelling of unrelated numbers and strings and avoids constructing a second JSON tree in the guest. Parse errors discard the entire edit. Only counters are retained for diagnostics.
 
-The optimized component is approximately **31 KB** and requests only the `rewrite` grant. It does not request `discord-read`, native-code, HTTP, or other permissions.
+The SDK declares `rewrite` and `discord_write`. The packaged component also imports the gateway and Discord interfaces used by those hooks. Sunbird reports four permissions: **Gateway events**, **Event rewrites**, **Discord API reads** and **Discord API writes**. Lite registers no outgoing request hooks.
 
-## Scope compared with the JavaScript edition
+The desktop theme API takes over the active theme. To preserve the user's selection, Lite only copies CSS on request. The independent [companion theme](accessories.theme.css) targets `#decoration` and `#dm-plate`.
 
-Lite targets member lists and the initial/member data that feeds them. Accessories in unrelated message, profile, DM, and API payloads may remain because those paths are deliberately not intercepted. Use the JavaScript edition when full coverage matters more than minimizing event-processing work.
+## Rebuild
 
-Actual performance depends on the server, hardware, and animated accessories present. No benchmark is claimed yet. The expected benefit is reduced animated rendering with less plugin-side processing than the full JavaScript edition, not a guaranteed FPS or memory improvement.
+Use a Linux x86-64 build environment with Git, a C toolchain, Rustup, Node.js 18+ and [Binaryen version_134.a](https://github.com/WebAssembly/binaryen/releases/tag/version_134.a). The repository pins `nightly-2026-11-20`, `rust-src` and `wasm32-unknown-unknown`. For the runtime harness, install Clang and the native dependencies required by Sunbird.
 
-## Build
-
-Requirements:
-
-- Rust pinned by `../rust-toolchain.toml` (`nightly-2026-11-20`, with `rust-src` and `wasm32-unknown-unknown`).
-- Binaryen's `wasm-opt`.
-- A Sunbird source checkout. The SDK dependency is pinned by Git revision in `Cargo.toml`.
-
-From the project root:
+From the repository root:
 
 ```sh
-SUNBIRD_ROOT=/path/to/sunbird WASM_OPT=/path/to/wasm-opt sh build-lite.sh
+git clone --branch v0.9.0 --depth 1 https://github.com/sunbird-tools/sunbird.git ../sunbird-090
+export SUNBIRD_ROOT="$(cd ../sunbird-090 && pwd)"
+export WASM_OPT="/path/to/binaryen-version_134.a/bin/wasm-opt"
+sh build-lite.sh
 ```
 
-The script runs the Rust unit tests, invokes Sunbird's official `plugin-pack`, writes the optimized component to `dist/`, and records its SHA-256.
+The script runs the locked Rust tests, packages the plugin with Sunbird's `plugin-pack` and writes the component and its SHA-256 to `no-member-accessories-lite/dist/`. The WASM build omits compiler source locations to keep local paths out of the release.
 
-Run only the unit tests with:
+## Test the package
 
 ```sh
-cargo test --workspace
+cargo test --locked --workspace
+npm test
+npm run test:component
 ```
 
-The three tests cover complete field selection, independent category switches, and the 10-event Lite scope. Formatting and Clippy also pass. Live Discord rendering and the full Sunbird runtime harness have not been verified in this environment.
+The Rust tests include all 32 switch combinations, escaped keys, invalid input and repeat filtering. `npm test` covers the legacy JavaScript edition. `npm run test:component` runs the [WASM scenarios](../test/accessories_lite.rs) and [theme import test](../test/theme_import.rs) in the pinned Sunbird checkout. It temporarily adds two integration test files to that checkout, then removes them. Use a writable checkout and the same Rust nightly for both projects.
+
+The harness loads the packaged WASM on Sunbird's Windows stand-in. It checks startup, all 26 event types, selected GET responses, switch changes, disabling and re-enabling, activity counters and CSS copying. Stress cases cover 3,500 decorated users, 24,000 users with sparse data, 12,000 unrelated channels and a 1,000-member chunk. Theme tests check that both rules import in light and dark modes.
+
+The [181-event fixture](../test/events/windows.events) came from `sigscan <Discord.exe> events` for Phoenix `2.0.102170`. Build `2.0.101989` produced the same list. To test another build, write its event names to `windows.events` in a separate directory and set `SUNBIRD_EVENTS` to that directory. Tests use synthetic payloads and require no Discord account.
+
+## Verify on a live Windows client
+
+1. Disable other cosmetic filters and any companion CSS. Enable all five Lite switches, quit from the tray and reopen Phoenix.
+2. Compare a decorated member in the server list, chat history, a new message, a DM and a profile card. Check **Show filter activity** after opening each view.
+3. Turn off one switch, restart and confirm that category returns while the others stay hidden. Repeat for the remaining categories.
+4. Turn off all five switches and restart. Check that the original appearance returns and both counters stay at zero. Test optional CSS separately.
+
+The stand-in verifies the data sent to the client. Window rendering and client performance require this separate check. Desktop Sunbird passes through `READY` over 2 MiB and only observes `READY_SUPPLEMENTAL`; later updates can still be filtered.

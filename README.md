@@ -1,86 +1,73 @@
-# No Member Accessories for Sunbird Phoenix
+# No Member Accessories Lite
 
-**Windows x86-64** · Rust and WebAssembly · Sunbird for Discord Phoenix
+Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-Choose which cosmetic fields to filter from Discord member updates. The Lite edition has five independent switches and leaves messages and profile requests alone.
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.2.0](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.2.0) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
-[Install Lite](#install-the-rustwasm-edition) · [Download v0.1.0](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.1.0) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues) · [Changelog](CHANGELOG.md) · [More Sunbird projects](https://github.com/Shanlayz/sunbird#projects-by-shanlayz)
+## Update from v0.1.0
 
-> [!NOTE]
-> Cosmetics can still appear in chat, DMs and profile cards. For a visual change, see the [QuickCSS rules for avatar decorations and DM nameplates](https://github.com/Shanlayz/sunbird/blob/main/docs/quickcss.md#hide-avatar-decorations-and-dm-nameplates).
+If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. Review the two new [Discord API permissions](#permissions) and choose **Allow and Update** to proceed. Quit Phoenix from the system tray and reopen it. Your five switches carry over.
 
-## Install the Rust/WASM edition
+If you installed by URL or file, choose **Install** on the community catalog entry to switch to catalog updates, or repeat the [direct installation](#direct-installation) below. Adding the repository alone leaves the update source unchanged.
 
-1. Open **Settings → Sunbird → Plugins → + URL**.
-2. Paste:
+## Install from the catalog
 
-   ```text
-   https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.1.0/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
-   ```
+1. Open **Settings → Sunbird → Plugin Catalog → Add Repository**.
+2. Enter `Shanlayz/sunbird-plugins`. Skip this step if the repository is already listed.
+3. Find **No Member Accessories Lite** under that repository and select **Install**.
+4. Enable it under **Sunbird → Plugins**. Quit Phoenix completely and reopen it so Lite can filter the initial member data.
 
-3. Enable **No Member Accessories Lite** and restart Discord when prompted.
+### Direct installation
 
-You can also download `no-member-accessories-lite.wasm` from the release and install it through **+ File**. All five category switches are enabled by default. Restart after changing them so existing data is refreshed.
+Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
-## What it removes
+```text
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.2.0/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+```
 
-| Setting | Target | Fields removed from matching updates |
-| --- | --- | --- |
-| Remove nameplates | Animated and coloured nameplate backgrounds | `collectibles`, `nameplate` |
-| Remove clan tags | Clan/guild tag text and badges beside names | `primary_guild` |
-| Remove avatar decorations | Animated avatar frames and accessories | `avatar_decoration_data` |
-| Remove display-name styles | Custom name fonts, colours, and effects | `display_name_styles` |
-| Remove profile-theme effects | Profile theme colours and animated effects | `theme_colors`, `profile_effect` |
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.2.0/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Phoenix. URL and file installs require manual updates.
 
-Usernames, nicknames, roles, role icons, online status, platform indicators, message content, and ordinary profile information are preserved.
+## Choose what to hide
 
-## Performance-focused scope
+Open the gear beside **No Member Accessories Lite**. All five switches start on for a fresh install.
 
-The primary component is approximately **31 KB**, requests only the `rewrite` grant, and limits processing to **10 member-related gateway events**:
+| Switch | What it filters |
+| --- | --- |
+| Remove nameplates | Nameplate backgrounds, keeping other collectibles |
+| Remove clan tags | Server tags and their badges beside usernames |
+| Remove avatar decorations | Frames and overlays around avatars |
+| Remove display-name styles | Custom fonts, colors and name effects |
+| Remove profile-theme effects | Profile theme colors and animated effects |
 
-- Initial and guild member data.
-- Member additions and updates.
-- Member chunks and list updates.
-- Presence and thread-member updates.
+Changes apply to incoming data. Restart Phoenix to refresh existing views. Turning off all five switches stops Lite from listening to events and responses. The optional CSS below is independent.
 
-It has no REST response interceptors and does not process message-create, message-update, voice, call, channel, or relationship traffic. Field removal uses Sunbird's native `remove_deep` host operation rather than a JavaScript object walk.
+## Check that filtering is active
 
-Removing animated accessories can reduce rendering work, but **no FPS, memory, or battery improvement is guaranteed or benchmarked yet**. Lite intentionally leaves accessories in unrelated message, profile, DM, and API payloads when those paths are outside its member-focused scope.
+After a restart, open a server member list, a DM and a decorated profile. Select **Show filter activity** in the plugin settings. It counts gateway updates and API responses changed since Lite started. One update can contain many members. A zero count means Lite has yet to change a matching value on that path.
 
-## Optional JavaScript edition
+The packaged component passed Sunbird's runtime tests with synthetic data and event lists from two Windows Phoenix builds. **Live rendering on v0.9.0 is still unverified.** Some cached cosmetics can remain visible, especially on large accounts: desktop Sunbird skips startup `READY` rewrites over 2 MiB and passes `READY_SUPPLEMENTAL` through unchanged.
 
-`no-member-accessories.js` remains available for users who prefer broader cleanup over lower processing overhead. It covers 18 gateway event types and four read-only REST response prefixes, requiring `gateway` and `discord-read` permissions.
+If something still appears, turn off overlapping plugins such as **No Profile Themes** and the [older JavaScript edition](no-member-accessories.js), then restart. When reporting a problem, include your Sunbird and Phoenix versions, the affected view, your switches and the two counts. Leave out private messages and account data.
 
-Do not run both editions together. They remove the same fields and would duplicate work. The JavaScript edition also overlaps with Sunbird's **No Profile Themes** plugin, so running all three is unnecessary.
+## Optional visual fallback
 
-## Permissions and privacy
+Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an earlier Windows test. Lite leaves your theme untouched unless you apply the rules yourself.
 
-The primary Rust/WASM component requests only `rewrite`. It does not request Discord API access, native-code, HTTP, or other permissions. Neither edition makes external network requests or logs message/profile content.
+- **Already using a custom theme?** Select **Copy theme CSS** in Lite's settings. Under **Sunbird → Themes**, select **Edit** on your active custom theme, append the rules and save. The button copies only the rules for the two corresponding switches that are on.
+- **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
+
+```text
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.2.0/no-member-accessories-lite/accessories.theme.css
+```
+
+To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
+
+## Permissions
+
+Sunbird lists **Gateway events** and **Event rewrites** for filtering updates. Version 0.2.0 adds **Discord API reads** and **Discord API writes** because Sunbird uses those permissions for response interception. These permissions are broad. This build only filters selected successful GET responses already requested by Phoenix. It sends no requests, changes no outgoing messages and logs no message or profile content.
 
 ## Development
 
-Run the JavaScript tests:
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.2.0) includes the WASM, SHA-256 and optional CSS.
 
-```sh
-npm test
-```
-
-Run the Rust tests:
-
-```sh
-cargo test --workspace
-```
-
-Rebuild the primary component with the pinned Rust nightly, Binaryen, and a Sunbird checkout:
-
-```sh
-SUNBIRD_ROOT=/path/to/sunbird WASM_OPT=/path/to/wasm-opt sh build-lite.sh
-```
-
-The build script runs the Rust tests, invokes Sunbird's official `plugin-pack`, writes the optimized component to `no-member-accessories-lite/dist/`, and records its SHA-256.
-
-See [the Lite guide](no-member-accessories-lite/README.md) for more implementation details. Live Discord rendering and actual performance still need verification against the current Phoenix build.
-
-## License
-
-[GPL-3.0-or-later](LICENSE).
+[GPL-3.0-or-later](LICENSE)
