@@ -4,6 +4,24 @@ Hide nameplates, clan tags, avatar decorations, display-name styles and profile 
 
 **Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
+## Before and after (live on Windows, v0.3.1)
+
+Clan tags and nameplates are hidden in the member list, while role colors, APP badges, avatars, presence and group headers stay intact. No skeletons, no chunk reloading, no duplicate rows.
+
+| Plugin off | Plugin on |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/266e1cdb4357bc8e35e59349028a6cf74b60a0a2/docs/images/plugin-off.png" alt="Plugin off: clan tags and nameplates visible" width="260"> | <img src="https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/266e1cdb4357bc8e35e59349028a6cf74b60a0a2/docs/images/plugin-on.png" alt="Plugin on: clan tags and nameplates hidden" width="262"> |
+
+## Restarting easily (no Task Manager)
+
+Lite declares `restart` in its manifest, so Sunbird can restart Discord for you cleanly through its launcher:
+
+1. Change any Lite switch (or toggle Lite off/on) in its settings.
+2. **Click another page in Discord's Settings sidebar** (for example **My Account**) or otherwise leave Sunbird's settings.
+3. In the **“Restart Discord?”** dialog, click **Restart Now**. Sunbird's launcher closes Discord and starts it again with Sunbird loaded.
+
+Do not confuse this with **Reload All** (reloads plugin code only; does not restart Discord's process or clear in-memory member rows) or **Restart Without Plugins** (in the system tray right-click menu and **Sunbird → Developer → Safe Mode**, which restarts with plugins off for one start).
+
 ## Update from an earlier version
 
 If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. When upgrading from v0.1.0, review the two additional [Discord API permissions](#permissions) and choose **Allow and Update**. Your five switches carry over.
@@ -15,7 +33,7 @@ After updating, open Lite's settings and select **Refresh cached members**. A fu
 1. Open **Settings → Sunbird → Plugin Catalog → Add Repository**.
 2. Enter `Shanlayz/sunbird-plugins`. Skip this step if the repository is already listed.
 3. Find **No Member Accessories Lite** under that repository and select **Install**.
-4. Enable it under **Sunbird → Plugins**. Quit Phoenix completely and reopen it so Lite can filter the initial member data.
+4. Enable it under **Sunbird → Plugins**, then leave Sunbird's settings (for example click **My Account**) and click **Restart Now** in Sunbird's **“Restart Discord?”** prompt so Lite filters startup member data.
 
 ### Direct installation
 
@@ -25,7 +43,7 @@ Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Phoenix. URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Discord (click **Restart Now** in Sunbird's prompt when leaving settings, or restart through your launcher). URL and file installs require manual updates.
 
 ## Choose what to hide
 
