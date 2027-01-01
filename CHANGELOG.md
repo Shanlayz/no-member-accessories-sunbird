@@ -1,75 +1,11 @@
 # Changelog
 
-## [0.3.3-rc.1] - 2027-01-01
+Current supported stable release: **`0.3.1`** (restart Discord after enabling so cached member-list cosmetics are filtered from startup).
 
-Release candidate replacing the broken `0.3.2` member-list resync approach.
+### Withdrawn experimental releases (not recommended)
 
-### Fixed
-
-- **Removed `INVALIDATE` completely.** `0.3.2` forced Phoenix to mark member-list ranges unsynced and re-download `SYNC` chunks from Discord, which caused skeleton placeholders, slow chunk-by-chunk loading, and duplicate member rows when overlapping live updates.
-- **Position-safe local `UPDATE` ops instead.** Lite learns exact `index -> user_id` positions from observed `SYNC` and `UPDATE` list frames (skipping group header indices and bounds beyond loaded positions) and emits account-scoped local `GUILD_MEMBER_LIST_UPDATE` `UPDATE` ops with matching `index` and cleaned `member` objects built from cached `members`/`users` data. These run entirely locally, merge into user/member stores and emit Phoenix's native per-index member-list update notifications without marking ranges unsynced or requesting network `SYNC`s.
-- **Stale position safety.** Position knowledge for a list is cleared whenever Discord sends position-shifting or invalidating ops (`INSERT`, `DELETE`, `INVALIDATE`) until a fresh `SYNC` re-establishes positions, and `groups`, `member_count` and `online_count` are omitted from local frames so group counts and totals are untouched.
-- **Bounded, loop-free delivery.** Local list `UPDATE`s run on explicit cycles (init/enable, switch change, manual refresh, account switch) with a bounded follow-up when fresh `SYNC` positions are learned, and never fire while all cosmetic switches are off.
-
-## [0.3.2] - 2027-01-01
-
-> **Superseded — withdrawn from stable catalog.** Can cause skeleton reloads, chunk-by-chunk list loading and duplicate member rows due to `INVALIDATE` resync overlapping live updates. Use `0.3.1` or the `0.3.3-rc.1` release candidate instead.
-
-## [0.3.2] - 2027-01-01
-
-First stable release with restart-free live hiding on Sunbird v0.9.0, confirmed live on Windows.
-
-### Added
-
-- Restart-free live updates: enabling the plugin or changing a cosmetic switch now hides selected cosmetics on already-open member lists and message views without restarting Discord.
-- Member-list refresh uses an account-scoped local `GUILD_MEMBER_LIST_UPDATE` `INVALIDATE` (`range: [0, 2000]`) on observed list identifiers to trigger Phoenix's native `SYNC` resync; Lite's `GUILD_MEMBER_LIST_UPDATE` gateway filter cleans those fresh `SYNC` items before member-list rows rebuild.
-- Zero-piece `member-name` decorator `invalidate(None)` redraws member rows/DMs after refreshes and across subsequent gateway events following delivery and resync.
-- Cache refresh (`GUILD_MEMBER_UPDATE` and detached `MESSAGE_UPDATE` author updates) retries on bounded member events and runs once per explicit enable/switch/manual cycle, with at most one member-list `INVALIDATE` per explicit cycle so the member list reloads once rather than flashing repeatedly. Press **Refresh cached members** to trigger another cycle manually.
-
-### Notes
-
-- The member list briefly shows its native loading placeholders for a moment while Phoenix fetches fresh `SYNC` rows from Discord after `INVALIDATE`.
-- Nameplate and clan-tag hiding preserves role colors, APP badges, avatars, presence, unrelated collectibles, and app-wide font choice.
-
-## [0.3.2-rc.4] - 2027-01-01
-
-Live-update candidate. Supersedes RC.3 after live testing showed other cosmetics updated but clan tags remained until a full Discord restart.
-
-### Fixed
-
-- Live clan tags in the open member list: RC.3 updated user/member stores and redrew decorators, which was not enough to rebuild Phoenix's cached member-list rows (`MemberListState` driven by `GUILD_MEMBER_LIST_UPDATE`).
-- Observe incoming `GUILD_MEMBER_LIST_UPDATE` events to learn exact `(guild_id, id)` list identifiers for the active member list, then enqueue an account-scoped local `GUILD_MEMBER_LIST_UPDATE` carrying `{"op":"INVALIDATE","range":[0,2000]}` after cache refreshes. Verified against Phoenix's real JSON parser (`range`, not `ranges`) and reducer branch.
-- Phoenix's native `member_list_resync` (run from `client/dispatch.rs`) resyncs ranges lacking `SYNC` from Discord; the existing `GUILD_MEMBER_LIST_UPDATE` gateway filter strips clan tags and other selected cosmetics from those fresh `SYNC` items before they rebuild member-list rows.
-- Keep decorator invalidation active across more subsequent gateway events (`8` instead of `4`) so member rows also redraw after resync frames apply. Reset tracked list IDs on account switch.
-
-## [0.3.2-rc.3] - 2027-01-01
-
-Live-update candidate. Supersedes RC.2 after user evidence showed thousands of queued member updates without redrawing the open member list until restart.
-
-### Fixed
-
-- Register a zero-piece `member-name` decorator (draws nothing itself) and call `invalidate(None)` after cache refreshes, which Sunbird implements as a member-row/DM redraw. Also invalidate after subsequent gateway events so redraw happens after queued local updates have flushed into Phoenix's store.
-
-## [0.3.2-rc.2] - 2027-01-01
-
-Live-update candidate. Supersedes RC.1 after an RC.1 user report that enabling the plugin required a restart before cosmetics disappeared.
-
-### Changed
-
-- Replace the single startup cache-refresh attempt with a bounded retry cycle (up to six attempts) driven by post-handler member-list/member events. No timer or restart prompt is used. If the initial refresh runs before the account or cache is ready, a later member event retries it.
-
-## [0.3.2-rc.1] - 2027-01-01
-
-Live-update candidate. The stable catalog remains on `0.3.1` until live restart-free updates are confirmed.
-
-### Changed
-
-- Omit `restart: true`, so enabling Lite or changing cosmetic switches no longer offers a Discord restart.
-- Automatically run the cached-user refresh when Lite is enabled and after each of the five cosmetic switch changes. The manual **Refresh cached members** button remains available.
-
-### Note
-
-- Hiding is applied live. Restoring a cosmetic value already removed from local cache still requires new Discord data or an optional restart; Lite cannot reconstruct data it never saved.
+- **`0.3.2` (withdrawn from stable catalog and `releases/latest`):** used member-list `INVALIDATE` resync to force restart-free updates, which triggered skeleton reloads, chunk-by-chunk `SYNC` downloads, and duplicate member rows when overlapping live updates.
+- **`0.3.3-rc.1` (prerelease preview only):** experimental position-based local `UPDATE` refresh; paused in favor of the simpler restart-based `0.3.1` workflow for stability. Kept on tag and the `experiment/live-update` branch for reference only.
 
 ## [0.3.1] - 2027-01-01
 

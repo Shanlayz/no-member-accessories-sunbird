@@ -23,7 +23,6 @@ use sunbird::plugin::{
       Filter,
       Payload,
       Subscription,
-      subscribe,
    },
    log::{
       Level,
@@ -38,18 +37,11 @@ use sunbird::plugin::{
       Spec,
    },
    ui::{
-      Decorator,
-      Rendered,
       copy,
-      decorate,
       toast,
    },
 };
-#[cfg(target_arch = "wasm32")]
-use sunbird_sdk::{
-   Api,
-   Decoration,
-};
+#[cfg(target_arch = "wasm32")] use sunbird_sdk::Api;
 
 #[cfg_attr(target_arch = "wasm32", derive(sunbird_sdk::Settings))]
 struct Options {
@@ -98,20 +90,11 @@ enum Hook {
    Rewrite,
    Channels,
    Members,
-   Observe,
    Work,
-   Redraw,
 }
 
 // Desktop rewrites READY via the session handler. READY_SUPPLEMENTAL only
 // reaches observation hooks, so registering a rewrite there would do nothing.
-#[cfg(target_arch = "wasm32")]
-const OBSERVED: &[&str] = &[
-   "GUILD_MEMBER_UPDATE",
-   "GUILD_MEMBER_LIST_UPDATE",
-   "GUILD_MEMBERS_CHUNK",
-];
-
 const EVENTS: &[&str] = &[
    "READY",
    "INITIAL_GUILD",
@@ -196,7 +179,6 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
 }
 
 mod filter;
-#[cfg(any(target_arch = "wasm32", test))] mod lists;
 #[cfg(target_arch = "wasm32")] mod refresh;
 
 #[cfg(target_arch = "wasm32")]
@@ -204,7 +186,6 @@ thread_local! {
    static FILTER: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
    static SUBSCRIPTIONS: RefCell<Vec<Subscription>> = const { RefCell::new(Vec::new()) };
    static RESPONSES: RefCell<Vec<Interceptor>> = const { RefCell::new(Vec::new()) };
-   static REDRAW: RefCell<Option<Decorator>> = const { RefCell::new(None) };
    static GATEWAY_EDITS: Cell<u32> = const { Cell::new(0) };
    static API_EDITS: Cell<u32> = const { Cell::new(0) };
    static CATEGORY_EDITS: [Cell<u32>; 5] = const { [const { Cell::new(0) }; 5] };
@@ -256,17 +237,15 @@ fn responses() -> Vec<Interceptor> {
 
 #[cfg(target_arch = "wasm32")]
 fn configure(options: &Options) -> Result<(), String> {
-   refresh::reset(Hook::Work.into(), false);
+   refresh::reset(Hook::Work.into());
    let fields = selected_fields(options);
    if fields.is_empty() {
       FILTER.set(Vec::new());
       SUBSCRIPTIONS.set(Vec::new());
       RESPONSES.set(Vec::new());
-      REDRAW.set(None);
       return Ok(());
    }
    FILTER.set(fields);
-   install_redraw();
    if SUBSCRIPTIONS.with_borrow(|current| !current.is_empty()) {
       return Ok(());
    }
@@ -285,45 +264,9 @@ fn configure(options: &Options) -> Result<(), String> {
    if hooks.is_empty() {
       return Err("No supported member events on this Discord build".to_owned());
    }
-   for &name in OBSERVED {
-      match subscribe(Hook::Observe.into(), name, all) {
-         Ok(subscription) => hooks.push(subscription),
-         Err(_) => {
-            write(
-               Level::Warn,
-               &format!("Refresh observer unavailable: {name}"),
-            )
-         },
-      }
-   }
    SUBSCRIPTIONS.set(hooks);
    RESPONSES.set(responses());
    Ok(())
-}
-
-#[cfg(target_arch = "wasm32")]
-fn install_redraw() {
-   if REDRAW.with_borrow(|decorator| decorator.is_some()) {
-      return;
-   }
-   match decorate(Hook::Redraw.into(), Decoration::MemberName.name(), -1) {
-      Ok(decorator) => REDRAW.set(Some(decorator)),
-      Err(error) => {
-         write(
-            Level::Warn,
-            &format!("Member redraw unavailable: {error:?}"),
-         )
-      },
-   }
-}
-
-#[cfg(target_arch = "wasm32")]
-fn redraw_members() {
-   REDRAW.with_borrow(|decorator| {
-      if let Some(decorator) = decorator {
-         decorator.invalidate(None);
-      }
-   });
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -358,8 +301,9 @@ struct NoMemberAccessoriesLite;
 #[sunbird_sdk::plugin(
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
+   restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.3-rc.1",
+   version: "0.3.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -394,48 +338,17 @@ impl Plugin for NoMemberAccessoriesLite {
          });
       }
       settings::define(&specs);
-      let options = Options::load();
-      configure(&options)?;
-      if !selected_fields(&options).is_empty() {
-         refresh::arm(Hook::Work.into());
-      }
-      Ok(())
+      configure(&Options::load())
    }
 
-   async fn setting_changed(key: String, _value: settings::Value) {
+   async fn setting_changed(_key: String, _value: settings::Value) {
       if let Err(error) = configure(&Options::load()) {
          toast(&error);
-         return;
-      }
-      if matches!(
-         key.as_str(),
-         "nameplates" | "clanTags" | "avatarDecorations" | "nameStyles" | "profileThemes"
-      ) {
-         refresh::arm(Hook::Work.into());
       }
    }
 
    async fn account_switched(_user: u64) {
-      refresh::reset(Hook::Work.into(), true);
-      refresh::arm(Hook::Work.into());
-   }
-
-   async fn gateway_event(tag: Hook, payload: &Payload) {
-      if tag == Hook::Observe {
-         let mut sync_learned = false;
-         if payload.event() == "GUILD_MEMBER_LIST_UPDATE" {
-            let json = payload.json();
-            if let Some(guild) = payload.guild()
-               && let Some(list_id) = json.get("id").and_then(|id| id.text())
-            {
-               sync_learned = refresh::note_list_event(guild, list_id, &json);
-            }
-         }
-         if sync_learned {
-            refresh::on_sync_learned(Hook::Work.into());
-         }
-         refresh::on_event(Hook::Work.into());
-      }
+      refresh::reset(Hook::Work.into());
    }
 
    async fn deferred(tag: Hook, _id: u64) {
@@ -468,12 +381,6 @@ impl Plugin for NoMemberAccessoriesLite {
          },
          _ => {},
       }
-   }
-
-   fn render(_tag: Hook, _id: u64) -> Option<Rendered> {
-      // Zero pieces: this decorator exists only to redraw member rows when
-      // asked.
-      None
    }
 
    fn rewrite(_tag: Hook, payload: &Payload) -> rewrite_handler::Verdict {

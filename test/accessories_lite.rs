@@ -423,25 +423,11 @@ fn windows_component() {
    let host = Host::Windows;
    let session = Session::start(&Paths::from_env(host).unwrap(), host, PLUGIN).unwrap();
    assert!(matches!(session.state().unwrap(), PluginState::On));
-   let manifest = phoenix_runtime::plugins()
-      .into_iter()
-      .find(|plugin| plugin.name == PLUGIN)
-      .unwrap();
-   assert!(
-      !manifest.header.restart,
-      "live updates must not require a restart"
-   );
    startup();
    #[cfg(not(debug_assertions))]
    bulk();
    updates(&session);
    responses();
    settings(&session);
-   assert_eq!(
-      session.kept().len(),
-      1,
-      "only the redraw decorator should remain"
-   );
-   session.turn(false).unwrap();
-   assert!(session.kept().is_empty(), "decorator survives plugin off");
+   assert!(session.kept().is_empty(), "unexpected platform resources");
 }
