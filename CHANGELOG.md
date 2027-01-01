@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1] - 2027-01-01
+
+Promotes the `0.3.1-rc.2` component to stable. The user confirmed live in a server member list on Windows that both remaining nameplates and clan tags disappeared. App-wide fonts (JetBrains Mono) and role colors remain by design.
+
+### Summary
+
+- Disables `primary_guild.identity_enabled` instead of writing `primary_guild: null`, because Phoenix restores cached clan identity from null.
+- Refreshes cached `members` selected by real cosmetic model fields with `LEFT JOIN users`, removing the 4,096-member candidate cutoff and handling members without a `users` row.
+- Preserves cached guild IDs, nicknames, roles and embedded users, and never replays message text or stale presence.
+- Keeps the cache refresh manual so background SQL work cannot displace rapid gateway rewrites.
+- Reports real model-field edits per category and ignores edit-only flattened fields that Phoenix's merge does not apply.
+
 ## [0.3.1-rc.2] - 2027-01-01
 
 Release candidate. Supersedes `0.3.1-rc.1`; live Windows confirmation is still required before a stable catalog update.

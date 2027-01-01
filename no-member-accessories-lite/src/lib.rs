@@ -303,7 +303,7 @@ struct NoMemberAccessoriesLite;
    grants: [rewrite, discord_write],
    restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.1-rc.2",
+   version: "0.3.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,

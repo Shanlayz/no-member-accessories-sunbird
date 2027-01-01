@@ -2,7 +2,7 @@
 
 [Install or update the plugin](../README.md) · [Release files](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1-rc.2)
 
-Lite is a Rust WebAssembly component for Windows x86-64 Phoenix. Version 0.3.1-rc.2 uses the [Sunbird v0.9.0 SDK and runtime](https://github.com/sunbird-tools/sunbird/tree/b0b1c56af6d7c29420aead0377376f0e408c689f) and sets `min-sunbird` to `2026.12.31.0135`.
+Lite is a Rust WebAssembly component for Windows x86-64 Phoenix. Version 0.3.1 uses the [Sunbird v0.9.0 SDK and runtime](https://github.com/sunbird-tools/sunbird/tree/b0b1c56af6d7c29420aead0377376f0e408c689f) and sets `min-sunbird` to `2026.12.31.0135`.
 
 ## How filtering works
 
@@ -77,4 +77,4 @@ The [181-event fixture](../test/events/windows.events) came from `sigscan <Disco
 4. Turn off one switch, restart and confirm that category returns while the others stay hidden. Repeat for the remaining categories.
 5. Turn off all five switches and restart. Check that the original appearance returns, event counters stay at zero and pending refreshes stop. Test optional CSS separately.
 
-The stand-in verifies data sent to the client, and the binary probe verifies local cache semantics. Actual window rendering and performance require this separate Windows check. Desktop Sunbird passes through `READY` over 2 MiB and only observes `READY_SUPPLEMENTAL`; cached-user refresh cannot cover people who have no cached member/user or message record.
+The stand-in verifies data sent to the client, and the binary probe verifies local cache semantics. Server member-list nameplates and clan tags were confirmed hidden in a live Windows client; other views, categories, and performance require their own checks. App-wide font choices (such as JetBrains Mono) and role colors are intentionally not removed as display-name styles. Desktop Sunbird passes through `READY` over 2 MiB and only observes `READY_SUPPLEMENTAL`; cached-user refresh cannot cover people who have no cached member/user or message record.
