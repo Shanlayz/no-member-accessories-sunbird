@@ -41,15 +41,18 @@ const PEOPLE_LIMIT: usize = 4096;
 const QUERY_BATCH: usize = 250;
 #[derive(Default)]
 struct State {
-   target:    Option<Destination>,
-   epoch:     u64,
-   busy:      bool,
-   work:      u32,
-   again:     bool,
-   auto:      bool,
-   retries:   u8,
-   redraws:   u8,
-   refreshed: u32,
+   target:             Option<Destination>,
+   epoch:              u64,
+   busy:               bool,
+   work:               u32,
+   again:              bool,
+   auto:               bool,
+   retries:            u8,
+   redraws:            u8,
+   /// Set on explicit cycles (init/enable, switch change, manual press) so
+   /// retries update stores without repeatedly re-triggering skeleton reloads.
+   invalidate_pending: bool,
+   refreshed:          u32,
 }
 
 thread_local! {
@@ -112,7 +115,7 @@ pub(super) fn on_event(work: u32) {
    }
    let retry = STATE.with_borrow(|state| state.auto && state.retries > 0 && !state.busy);
    if retry {
-      manual(work);
+      let _ = schedule(work, false);
    }
 }
 
@@ -121,8 +124,12 @@ pub(super) fn refreshed() -> u32 {
 }
 
 /// Manually inspect cached guild members, users and message authors on this
-/// account.
+/// account, including one member-list `INVALIDATE` resync cycle.
 pub(super) fn manual(work: u32) -> bool {
+   schedule(work, true)
+}
+
+fn schedule(work: u32, fresh: bool) -> bool {
    if !enabled() {
       return false;
    }
@@ -136,6 +143,9 @@ pub(super) fn manual(work: u32) -> bool {
       state.work = work;
       state.again = true;
       state.epoch = state.epoch.wrapping_add(1);
+      if fresh {
+         state.invalidate_pending = true;
+      }
       if !state.busy {
          defer(work, state.epoch);
       }
@@ -342,11 +352,12 @@ async fn refresh_members(target: Destination, epoch: u64) -> u32 {
 /// Discord, which the gateway filter then cleans in transit. This rebuilds
 /// member-list rows that a plain `GUILD_MEMBER_UPDATE` leaves holding cached
 /// clan-tag state until restart.
-fn invalidate_member_lists(target: Destination) {
+fn invalidate_member_lists(target: Destination) -> bool {
    if !enabled() {
-      return;
+      return false;
    }
    let targets = LISTS.with_borrow(|lists| lists.targets());
+   let mut sent = 0;
    for (guild, list_id) in targets {
       let payload = crate::lists::invalidate_payload(guild, &list_id);
       if let Err(error) = enqueue_for(target, "GUILD_MEMBER_LIST_UPDATE", &payload) {
@@ -354,8 +365,11 @@ fn invalidate_member_lists(target: Destination) {
             Level::Debug,
             &format!("Member list invalidate skipped: {}", error.name()),
          );
+      } else {
+         sent += 1;
       }
    }
+   sent > 0
 }
 
 pub(super) async fn drain() {
@@ -405,10 +419,14 @@ pub(super) async fn drain() {
          changed = changed.saturating_add(1);
       }
    }
-   invalidate_member_lists(target);
+   let wants_invalidate = STATE.with_borrow(|state| state.invalidate_pending);
+   let invalidated = wants_invalidate && invalidate_member_lists(target);
    super::redraw_members();
    STATE.with_borrow_mut(|state| {
       state.busy = false;
+      if invalidated {
+         state.invalidate_pending = false;
+      }
       state.redraws = 8;
       state.refreshed = state.refreshed.saturating_add(changed);
       if state.auto && state.epoch == epoch {

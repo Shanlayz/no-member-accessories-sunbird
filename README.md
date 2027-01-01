@@ -2,7 +2,7 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.2-rc.4](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.4) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.2](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
 ## Update from an earlier version
 
@@ -22,10 +22,10 @@ Lite now applies updates and switch changes without prompting for a restart. It 
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2-rc.4/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2-rc.4/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
 
 ## Choose what to hide
 
@@ -57,17 +57,17 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2-rc.4/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
 
 ## Permissions
 
-Sunbird lists **Gateway events** and **Event rewrites** for filtering updates and local cache refreshes. Version 0.2.0 introduced **Discord API reads** and **Discord API writes** for response interception; later builds add no permissions. These permissions are broad. This build filters selected successful GET responses already requested by Phoenix, reads cached users, guild members and message authors, then queues account-scoped local updates. It sends no requests, changes no outgoing messages and logs no message or profile content.
+Sunbird lists **Gateway events** and **Event rewrites** for filtering updates and local cache refreshes. Version 0.2.0 introduced **Discord API reads** and **Discord API writes** for response interception; later builds add no permissions. These permissions are broad. This build filters selected successful GET responses already requested by Phoenix, reads cached users, guild members and message authors, then queues account-scoped local updates. It sends no profile requests (member-list refresh uses Discord's own member-list resync), changes no outgoing messages and logs no message or profile content.
 
 ## Development
 
-See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.4) includes the WASM, SHA-256 and optional CSS.
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2) includes the WASM, SHA-256 and optional CSS.
 
 [GPL-3.0-or-later](LICENSE)

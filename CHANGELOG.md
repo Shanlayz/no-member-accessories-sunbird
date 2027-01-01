@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.2] - 2027-01-01
+
+First stable release with restart-free live hiding on Sunbird v0.9.0, confirmed live on Windows.
+
+### Added
+
+- Restart-free live updates: enabling the plugin or changing a cosmetic switch now hides selected cosmetics on already-open member lists and message views without restarting Discord.
+- Member-list refresh uses an account-scoped local `GUILD_MEMBER_LIST_UPDATE` `INVALIDATE` (`range: [0, 2000]`) on observed list identifiers to trigger Phoenix's native `SYNC` resync; Lite's `GUILD_MEMBER_LIST_UPDATE` gateway filter cleans those fresh `SYNC` items before member-list rows rebuild.
+- Zero-piece `member-name` decorator `invalidate(None)` redraws member rows/DMs after refreshes and across subsequent gateway events following delivery and resync.
+- Cache refresh (`GUILD_MEMBER_UPDATE` and detached `MESSAGE_UPDATE` author updates) retries on bounded member events and runs once per explicit enable/switch/manual cycle, with at most one member-list `INVALIDATE` per explicit cycle so the member list reloads once rather than flashing repeatedly. Press **Refresh cached members** to trigger another cycle manually.
+
+### Notes
+
+- The member list briefly shows its native loading placeholders for a moment while Phoenix fetches fresh `SYNC` rows from Discord after `INVALIDATE`.
+- Nameplate and clan-tag hiding preserves role colors, APP badges, avatars, presence, unrelated collectibles, and app-wide font choice.
+
 ## [0.3.2-rc.4] - 2027-01-01
 
 Live-update candidate. Supersedes RC.3 after live testing showed other cosmetics updated but clan tags remained until a full Discord restart.

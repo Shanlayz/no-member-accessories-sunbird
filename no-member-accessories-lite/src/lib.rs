@@ -359,7 +359,7 @@ struct NoMemberAccessoriesLite;
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.2-rc.4",
+   version: "0.3.2",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
