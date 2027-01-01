@@ -48,6 +48,7 @@ struct State {
    again:     bool,
    auto:      bool,
    retries:   u8,
+   redraws:   u8,
    refreshed: u32,
 }
 
@@ -91,6 +92,17 @@ pub(super) fn arm(work: u32) {
 
 /// Called from a post-handler observer, after Phoenix has applied that event.
 pub(super) fn on_event(work: u32) {
+   let redraw = STATE.with_borrow_mut(|state| {
+      if state.redraws > 0 {
+         state.redraws -= 1;
+         true
+      } else {
+         false
+      }
+   });
+   if redraw {
+      super::redraw_members();
+   }
    let retry = STATE.with_borrow(|state| state.auto && state.retries > 0 && !state.busy);
    if retry {
       manual(work);
@@ -365,8 +377,10 @@ pub(super) async fn drain() {
          changed = changed.saturating_add(1);
       }
    }
+   super::redraw_members();
    STATE.with_borrow_mut(|state| {
       state.busy = false;
+      state.redraws = 4;
       state.refreshed = state.refreshed.saturating_add(changed);
       if state.auto && state.epoch == epoch {
          state.retries = state.retries.saturating_sub(1);

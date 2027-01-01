@@ -18,6 +18,10 @@ mod no_member_accessories_lite {
          );
          app.setting("refresh").press();
          let update = app.edited().expect("the cached author is refreshed");
+         assert!(
+            app.decorations(phoenix_runtime::Decoration::MemberName, person.id())
+               .is_empty()
+         );
          assert!(!update.decorated());
          assert_eq!(update.content(), "");
          assert_eq!(update.channel_id(), Some(1));

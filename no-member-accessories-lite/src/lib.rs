@@ -38,11 +38,18 @@ use sunbird::plugin::{
       Spec,
    },
    ui::{
+      Decorator,
+      Rendered,
       copy,
+      decorate,
       toast,
    },
 };
-#[cfg(target_arch = "wasm32")] use sunbird_sdk::Api;
+#[cfg(target_arch = "wasm32")]
+use sunbird_sdk::{
+   Api,
+   Decoration,
+};
 
 #[cfg_attr(target_arch = "wasm32", derive(sunbird_sdk::Settings))]
 struct Options {
@@ -93,6 +100,7 @@ enum Hook {
    Members,
    Observe,
    Work,
+   Redraw,
 }
 
 // Desktop rewrites READY via the session handler. READY_SUPPLEMENTAL only
@@ -195,6 +203,7 @@ thread_local! {
    static FILTER: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
    static SUBSCRIPTIONS: RefCell<Vec<Subscription>> = const { RefCell::new(Vec::new()) };
    static RESPONSES: RefCell<Vec<Interceptor>> = const { RefCell::new(Vec::new()) };
+   static REDRAW: RefCell<Option<Decorator>> = const { RefCell::new(None) };
    static GATEWAY_EDITS: Cell<u32> = const { Cell::new(0) };
    static API_EDITS: Cell<u32> = const { Cell::new(0) };
    static CATEGORY_EDITS: [Cell<u32>; 5] = const { [const { Cell::new(0) }; 5] };
@@ -252,9 +261,11 @@ fn configure(options: &Options) -> Result<(), String> {
       FILTER.set(Vec::new());
       SUBSCRIPTIONS.set(Vec::new());
       RESPONSES.set(Vec::new());
+      REDRAW.set(None);
       return Ok(());
    }
    FILTER.set(fields);
+   install_redraw();
    if SUBSCRIPTIONS.with_borrow(|current| !current.is_empty()) {
       return Ok(());
    }
@@ -290,6 +301,31 @@ fn configure(options: &Options) -> Result<(), String> {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn install_redraw() {
+   if REDRAW.with_borrow(|decorator| decorator.is_some()) {
+      return;
+   }
+   match decorate(Hook::Redraw.into(), Decoration::MemberName.name(), -1) {
+      Ok(decorator) => REDRAW.set(Some(decorator)),
+      Err(error) => {
+         write(
+            Level::Warn,
+            &format!("Member redraw unavailable: {error:?}"),
+         )
+      },
+   }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn redraw_members() {
+   REDRAW.with_borrow(|decorator| {
+      if let Some(decorator) = decorator {
+         decorator.invalidate(None);
+      }
+   });
+}
+
+#[cfg(target_arch = "wasm32")]
 fn strip(text: &str, person: bool) -> Option<(String, [u32; 5])> {
    FILTER.with_borrow(|fields| filter::rewrite_counted(text, fields, person))
 }
@@ -322,7 +358,7 @@ struct NoMemberAccessoriesLite;
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.2-rc.2",
+   version: "0.3.2-rc.3",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -419,6 +455,12 @@ impl Plugin for NoMemberAccessoriesLite {
          },
          _ => {},
       }
+   }
+
+   fn render(_tag: Hook, _id: u64) -> Option<Rendered> {
+      // Zero pieces: this decorator exists only to redraw member rows when
+      // asked.
+      None
    }
 
    fn rewrite(_tag: Hook, payload: &Payload) -> rewrite_handler::Verdict {

@@ -437,5 +437,11 @@ fn windows_component() {
    updates(&session);
    responses();
    settings(&session);
-   assert!(session.kept().is_empty(), "unexpected platform resources");
+   assert_eq!(
+      session.kept().len(),
+      1,
+      "only the redraw decorator should remain"
+   );
+   session.turn(false).unwrap();
+   assert!(session.kept().is_empty(), "decorator survives plugin off");
 }

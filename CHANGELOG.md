@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.2-rc.3] - 2027-01-01
+
+Live-update candidate. Supersedes RC.2 after user evidence showed thousands of queued member updates without redrawing the open member list until restart.
+
+### Fixed
+
+- Register a zero-piece `member-name` decorator (draws nothing itself) and call `invalidate(None)` after cache refreshes, which Sunbird implements as a member-row/DM redraw. Also invalidate after subsequent gateway events so redraw happens after queued local updates have flushed into Phoenix's store.
+
 ## [0.3.2-rc.2] - 2027-01-01
 
 Live-update candidate. Supersedes RC.1 after an RC.1 user report that enabling the plugin required a restart before cosmetics disappeared.
