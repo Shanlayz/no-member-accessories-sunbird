@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.2-rc.4] - 2027-01-01
+
+Live-update candidate. Supersedes RC.3 after live testing showed other cosmetics updated but clan tags remained until a full Discord restart.
+
+### Fixed
+
+- Live clan tags in the open member list: RC.3 updated user/member stores and redrew decorators, which was not enough to rebuild Phoenix's cached member-list rows (`MemberListState` driven by `GUILD_MEMBER_LIST_UPDATE`).
+- Observe incoming `GUILD_MEMBER_LIST_UPDATE` events to learn exact `(guild_id, id)` list identifiers for the active member list, then enqueue an account-scoped local `GUILD_MEMBER_LIST_UPDATE` carrying `{"op":"INVALIDATE","range":[0,2000]}` after cache refreshes. Verified against Phoenix's real JSON parser (`range`, not `ranges`) and reducer branch.
+- Phoenix's native `member_list_resync` (run from `client/dispatch.rs`) resyncs ranges lacking `SYNC` from Discord; the existing `GUILD_MEMBER_LIST_UPDATE` gateway filter strips clan tags and other selected cosmetics from those fresh `SYNC` items before they rebuild member-list rows.
+- Keep decorator invalidation active across more subsequent gateway events (`8` instead of `4`) so member rows also redraw after resync frames apply. Reset tracked list IDs on account switch.
+
 ## [0.3.2-rc.3] - 2027-01-01
 
 Live-update candidate. Supersedes RC.2 after user evidence showed thousands of queued member updates without redrawing the open member list until restart.

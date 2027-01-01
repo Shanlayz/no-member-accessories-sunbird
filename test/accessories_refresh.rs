@@ -72,4 +72,82 @@ mod no_member_accessories_lite {
          assert_eq!(from_event.channel_id(), Some(1));
       }
    );
+
+   scenario!(
+      member_list_refresh_invalidates_observed_list_ranges,
+      |app| {
+         app.test_clear_taken();
+         let guild_str = app.server().id().to_string();
+         let sync = serde_json::json!({
+            "id": "all",
+            "guild_id": guild_str,
+            "member_count": 500,
+            "online_count": 100,
+            "groups": [],
+            "ops": [{
+               "op": "SYNC",
+               "range": [0, 0],
+               "items": [{
+                  "member": {
+                     "user": {
+                        "id": app.me().to_string(),
+                        "username": "cachedperson",
+                        "primary_guild": {"tag": "CLAN", "identity_enabled": true}
+                     },
+                     "nick": "CachedNick",
+                     "roles": [],
+                     "guild_id": guild_str
+                  }
+               }]
+            }]
+         });
+         assert!(
+            app.test_gateway_named("GUILD_MEMBER_LIST_UPDATE", &sync.to_string()),
+            "build accepts GUILD_MEMBER_LIST_UPDATE"
+         );
+         app.test_clear_taken();
+
+         app.setting("refresh").press();
+         let mut seen_invalidate = false;
+         for _ in 0..4 {
+            for value in app.test_flush_taken() {
+               if let Some(ops) = value.get("ops") {
+                  assert_eq!(value.get("id").and_then(|v| v.as_str()), Some("all"));
+                  assert_eq!(
+                     value.get("guild_id").and_then(|v| v.as_str()),
+                     Some(guild_str.as_str())
+                  );
+                  let op = &ops[0];
+                  assert_eq!(op.get("op").and_then(|v| v.as_str()), Some("INVALIDATE"));
+                  assert_eq!(op.get("range"), Some(&serde_json::json!([0, 2000])));
+                  seen_invalidate = true;
+               }
+            }
+            if seen_invalidate {
+               break;
+            }
+         }
+         assert!(
+            seen_invalidate,
+            "local GUILD_MEMBER_LIST_UPDATE INVALIDATE was delivered"
+         );
+
+         for key in [
+            "nameplates",
+            "clanTags",
+            "avatarDecorations",
+            "nameStyles",
+            "profileThemes",
+         ] {
+            app.setting(key).switch(false);
+         }
+         app.test_clear_taken();
+         app.setting("refresh").press();
+         let after_off = app.test_flush_taken();
+         assert!(
+            after_off.iter().all(|v| v.get("ops").is_none()),
+            "no INVALIDATE once all cosmetic switches are off"
+         );
+      }
+   );
 }

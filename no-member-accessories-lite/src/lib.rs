@@ -196,6 +196,7 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
 }
 
 mod filter;
+#[cfg(any(target_arch = "wasm32", test))] mod lists;
 #[cfg(target_arch = "wasm32")] mod refresh;
 
 #[cfg(target_arch = "wasm32")]
@@ -358,7 +359,7 @@ struct NoMemberAccessoriesLite;
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.2-rc.3",
+   version: "0.3.2-rc.4",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -419,8 +420,14 @@ impl Plugin for NoMemberAccessoriesLite {
       refresh::arm(Hook::Work.into());
    }
 
-   async fn gateway_event(tag: Hook, _payload: &Payload) {
+   async fn gateway_event(tag: Hook, payload: &Payload) {
       if tag == Hook::Observe {
+         if payload.event() == "GUILD_MEMBER_LIST_UPDATE"
+            && let Some(guild) = payload.guild()
+            && let Some(list_id) = payload.json().get("id").and_then(|id| id.text())
+         {
+            refresh::note_list(guild, list_id);
+         }
          refresh::on_event(Hook::Work.into());
       }
    }

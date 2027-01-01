@@ -54,6 +54,12 @@ struct State {
 
 thread_local! {
    static STATE: RefCell<State> = RefCell::new(State::default());
+   static LISTS: RefCell<crate::lists::ListTracker> =
+      const { RefCell::new(crate::lists::ListTracker::new()) };
+}
+
+pub(super) fn note_list(guild: u64, list_id: String) {
+   LISTS.with_borrow_mut(|lists| lists.note(guild, list_id));
 }
 
 fn enabled() -> bool {
@@ -62,6 +68,7 @@ fn enabled() -> bool {
 
 /// A settings change or account switch supersedes work already awaiting I/O.
 pub(super) fn reset(work: u32) {
+   LISTS.with_borrow_mut(|lists| lists.clear());
    STATE.with_borrow_mut(|state| {
       let epoch = state.epoch.wrapping_add(1);
       *state = State {
@@ -330,6 +337,27 @@ async fn refresh_members(target: Destination, epoch: u64) -> u32 {
    changed
 }
 
+/// Invalidate the shown guild's observed member-list ranges locally so
+/// Phoenix's native member-list resync requests fresh `SYNC` frames from
+/// Discord, which the gateway filter then cleans in transit. This rebuilds
+/// member-list rows that a plain `GUILD_MEMBER_UPDATE` leaves holding cached
+/// clan-tag state until restart.
+fn invalidate_member_lists(target: Destination) {
+   if !enabled() {
+      return;
+   }
+   let targets = LISTS.with_borrow(|lists| lists.targets());
+   for (guild, list_id) in targets {
+      let payload = crate::lists::invalidate_payload(guild, &list_id);
+      if let Err(error) = enqueue_for(target, "GUILD_MEMBER_LIST_UPDATE", &payload) {
+         write(
+            Level::Debug,
+            &format!("Member list invalidate skipped: {}", error.name()),
+         );
+      }
+   }
+}
+
 pub(super) async fn drain() {
    write(Level::Debug, "Cache refresh worker started");
    let Some((target, epoch)) = STATE.with_borrow_mut(|state| {
@@ -377,10 +405,11 @@ pub(super) async fn drain() {
          changed = changed.saturating_add(1);
       }
    }
+   invalidate_member_lists(target);
    super::redraw_members();
    STATE.with_borrow_mut(|state| {
       state.busy = false;
-      state.redraws = 4;
+      state.redraws = 8;
       state.refreshed = state.refreshed.saturating_add(changed);
       if state.auto && state.epoch == epoch {
          state.retries = state.retries.saturating_sub(1);
