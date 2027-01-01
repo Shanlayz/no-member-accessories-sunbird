@@ -22,7 +22,7 @@ Lite now applies updates and switch changes without prompting for a restart. It 
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.4/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2-rc.4/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
 For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2-rc.4/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
@@ -57,7 +57,7 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.4/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2-rc.4/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
