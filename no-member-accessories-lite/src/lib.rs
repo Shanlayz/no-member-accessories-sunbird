@@ -91,7 +91,17 @@ enum Hook {
    Channels,
    Members,
    Work,
+   Startup,
 }
+
+// Automatic cache-refresh passes use the exact same worker as the manual
+// "Refresh cached members" button. No member-list ops, no INVALIDATE.
+#[cfg(target_arch = "wasm32")]
+const STARTUP_AUTO_DELAYS_MS: &[u32] = &[6_000, 14_000, 25_000];
+#[cfg(target_arch = "wasm32")]
+const SWITCH_AUTO_DELAYS_MS: &[u32] = &[4_000];
+#[cfg(target_arch = "wasm32")]
+const ACCOUNT_AUTO_DELAYS_MS: &[u32] = &[8_000];
 
 // Desktop rewrites READY via the session handler. READY_SUPPLEMENTAL only
 // reaches observation hooks, so registering a rewrite there would do nothing.
@@ -303,7 +313,7 @@ struct NoMemberAccessoriesLite;
    grants: [rewrite, discord_write],
    restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.1",
+   version: "0.3.4-rc.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -338,22 +348,44 @@ impl Plugin for NoMemberAccessoriesLite {
          });
       }
       settings::define(&specs);
-      configure(&Options::load())
+      let configured = configure(&Options::load());
+      if configured.is_ok() {
+         refresh::schedule_auto(
+            Hook::Work.into(),
+            Hook::Startup.into(),
+            STARTUP_AUTO_DELAYS_MS,
+         );
+      }
+      configured
    }
 
    async fn setting_changed(_key: String, _value: settings::Value) {
-      if let Err(error) = configure(&Options::load()) {
-         toast(&error);
+      match configure(&Options::load()) {
+         Ok(()) => {
+            refresh::schedule_auto(
+               Hook::Work.into(),
+               Hook::Startup.into(),
+               SWITCH_AUTO_DELAYS_MS,
+            );
+         },
+         Err(error) => toast(&error),
       }
    }
 
    async fn account_switched(_user: u64) {
       refresh::reset(Hook::Work.into());
+      refresh::schedule_auto(
+         Hook::Work.into(),
+         Hook::Startup.into(),
+         ACCOUNT_AUTO_DELAYS_MS,
+      );
    }
 
-   async fn deferred(tag: Hook, _id: u64) {
-      if tag == Hook::Work {
-         refresh::drain().await;
+   async fn deferred(tag: Hook, id: u64) {
+      match tag {
+         Hook::Work => refresh::drain().await,
+         Hook::Startup => refresh::startup_step(id).await,
+         _ => {},
       }
    }
 

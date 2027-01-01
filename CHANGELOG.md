@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.4-rc.1] - 2027-01-01 (release candidate)
+
+Fixes the startup timing race where installing `0.3.1` from the plugin catalog alongside other enabled plugins and restarting did not hide cached cosmetics (until Lite was installed and restarted with all other plugins disabled).
+
+- Keeps `0.3.1`'s exact restart-based design (`restart: true`), five switches, four permission grants and filter rules. **No `INVALIDATE`, no local `GUILD_MEMBER_LIST_UPDATE` ops, no theme CSS writes.**
+- Automatically runs the existing **Refresh cached members** worker after startup settles: at **~6s, ~20s and ~45s** after plugin start, **~4s** after a switch change and **~8s** after an account switch. Uses Sunbird's host `sleep` (parks off the plugin store) and generation tokens so newer settings/account changes cancel older schedules. Turning off all switches stops further passes.
+- Worker yields the store every 64 member rows (`sleep(2ms)`) so incoming gateway rewrites are not held past Sunbird's 20 ms rewrite lock wait.
+- Passes are idempotent: members/authors that are already clean produce zero local updates, and message text is still never replayed.
+
 Current supported stable release: **`0.3.1`** (restart Discord after enabling so cached member-list cosmetics are filtered from startup).
 
 ### Withdrawn experimental releases (not recommended)

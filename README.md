@@ -2,7 +2,21 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Test Lite v0.3.4-rc.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.4-rc.1) · [Stable v0.3.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+
+## Candidate build: v0.3.4-rc.1 (automatic startup cache refresh)
+
+`v0.3.4-rc.1` is a release candidate for users hit by the first-restart issue below. It keeps `0.3.1` unchanged in how it hides cosmetics (restart-based, same five switches, same four permissions, **no `INVALIDATE`**, no member-list `UPDATE` ops, no theme CSS changes) and adds one thing: **it automatically runs the existing "Refresh cached members" worker after startup settles** (~6s, ~20s and ~45s after startup, ~4s after switch changes, ~8s after account switches). It also yields briefly every 64 member rows so it does not hold up gateway filtering.
+
+After a plain catalog install → enable → **Restart Now**, give Discord ~15–45 seconds after login to finish its automatic passes. There is no need to uninstall Lite or disable other plugins. Manual **Refresh cached members** still works immediately. The stable catalog continues to serve `0.3.1` until `0.3.4-rc.1` is confirmed live.
+
+Direct install URL for this candidate:
+
+```text
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.4-rc.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+```
+
+SHA-256: `9f060497c0d70667fe71d2db1f721460fdd2acf5136e16013811074c282c517c`
 
 ## Before and after (live on Windows, v0.3.1)
 
@@ -22,7 +36,7 @@ Lite declares `restart` in its manifest, so Sunbird can restart Discord for you 
 
 Do not confuse this with **Reload All** (reloads plugin code only; does not restart Discord's process or clear in-memory member rows) or **Restart Without Plugins** (in the system tray right-click menu and **Sunbird → Developer → Safe Mode**, which restarts with plugins off for one start).
 
-### If Lite doesn't take effect on the first restart after a catalog install
+### On `0.3.1`: if Lite doesn't take effect on the first restart after a catalog install (`0.3.4-rc.1` automates recovery)
 
 Because Sunbird loads enabled WASM plugins alphabetically and runs each `init()` in the background while Discord is already receiving startup data, a fresh Lite install alongside many other enabled plugins can miss the initial uncached/unrewritten startup payloads (`READY` over 2 MiB and `READY_SUPPLEMENTAL` are not rewritten by Sunbird). Lite `0.3.1` does not run a cache refresh automatically at startup.
 

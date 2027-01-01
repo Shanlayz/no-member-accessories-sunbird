@@ -6,7 +6,10 @@
 
 use std::{
    cell::RefCell,
-   collections::BTreeSet,
+   collections::{
+      BTreeSet,
+      VecDeque,
+   },
 };
 
 use crate::{
@@ -15,6 +18,7 @@ use crate::{
       host::{
          current_user,
          defer,
+         sleep,
       },
       json::{
          Kind,
@@ -57,8 +61,26 @@ fn enabled() -> bool {
    super::FILTER.with_borrow(|fields| !fields.is_empty())
 }
 
+// Pending auto-refresh schedule, superseded by generation on settings/account
+// changes.
+thread_local! {
+   static AUTO: RefCell<AutoRefresh> = RefCell::new(AutoRefresh::default());
+}
+
+#[derive(Default)]
+struct AutoRefresh {
+   ticket:   u64,
+   work:     u32,
+   auto_tag: u32,
+   delays:   VecDeque<u32>,
+}
+
 /// A settings change or account switch supersedes work already awaiting I/O.
 pub(super) fn reset(work: u32) {
+   AUTO.with_borrow_mut(|auto| {
+      auto.ticket = next_ticket(auto.ticket);
+      auto.delays.clear();
+   });
    STATE.with_borrow_mut(|state| {
       let epoch = state.epoch.wrapping_add(1);
       *state = State {
@@ -277,7 +299,18 @@ async fn refresh_members(target: Destination, epoch: u64) -> u32 {
       },
    };
    let mut changed = 0_u32;
+   let mut since_yield = 0_usize;
    for row in rows.rows {
+      if since_yield >= 64 {
+         since_yield = 0;
+         // Park briefly so the executor releases this plugin's store between
+         // batches and incoming gateway rewrite hooks never wait >20 ms.
+         sleep(2).await;
+         if !active(epoch, target) {
+            break;
+         }
+      }
+      since_yield += 1;
       let [key, user, member] = row.as_slice() else {
          continue;
       };
@@ -290,6 +323,52 @@ async fn refresh_members(target: Destination, epoch: u64) -> u32 {
       }
    }
    changed
+}
+
+fn next_ticket(current: u64) -> u64 {
+   let next = current.wrapping_add(1);
+   if next == 0 { 1 } else { next }
+}
+
+/// Schedules one or more automatic runs of the existing manual cache refresh
+/// after `sleep` delays (each sleep parks on the host timer and releases this
+/// plugin's store). Later calls supersede earlier pending schedules via
+/// `ticket`.
+pub(super) fn schedule_auto(work: u32, auto_tag: u32, delays: &[u32]) {
+   if !enabled() || delays.is_empty() {
+      return;
+   }
+   let ticket = AUTO.with_borrow_mut(|auto| {
+      auto.ticket = next_ticket(auto.ticket);
+      auto.work = work;
+      auto.auto_tag = auto_tag;
+      auto.delays = delays.iter().copied().collect();
+      auto.ticket
+   });
+   defer(auto_tag, ticket);
+}
+
+pub(super) async fn startup_step(ticket: u64) {
+   let Some((delay_ms, work, auto_tag)) = AUTO.with_borrow_mut(|auto| {
+      if auto.ticket != ticket {
+         return None;
+      }
+      auto
+         .delays
+         .pop_front()
+         .map(|ms| (ms, auto.work, auto.auto_tag))
+   }) else {
+      return;
+   };
+   sleep(delay_ms).await;
+   let current = AUTO.with_borrow(|auto| auto.ticket == ticket) && enabled();
+   if !current {
+      return;
+   }
+   manual(work);
+   if AUTO.with_borrow(|auto| auto.ticket == ticket && !auto.delays.is_empty()) {
+      defer(auto_tag, ticket);
+   }
 }
 
 pub(super) async fn drain() {
