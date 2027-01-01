@@ -46,6 +46,8 @@ struct State {
    busy:      bool,
    work:      u32,
    again:     bool,
+   auto:      bool,
+   retries:   u8,
    refreshed: u32,
 }
 
@@ -69,6 +71,30 @@ pub(super) fn reset(work: u32) {
          ..State::default()
       };
    });
+}
+
+const AUTO_ATTEMPTS: u8 = 6;
+
+/// Schedule a refresh now and allow bounded retries on member-list events if
+/// the account or cache is not ready yet.
+pub(super) fn arm(work: u32) {
+   if !enabled() {
+      return;
+   }
+   STATE.with_borrow_mut(|state| {
+      state.auto = true;
+      state.retries = AUTO_ATTEMPTS;
+      state.work = work;
+   });
+   manual(work);
+}
+
+/// Called from a post-handler observer, after Phoenix has applied that event.
+pub(super) fn on_event(work: u32) {
+   let retry = STATE.with_borrow(|state| state.auto && state.retries > 0 && !state.busy);
+   if retry {
+      manual(work);
+   }
 }
 
 pub(super) fn refreshed() -> u32 {
@@ -342,6 +368,12 @@ pub(super) async fn drain() {
    STATE.with_borrow_mut(|state| {
       state.busy = false;
       state.refreshed = state.refreshed.saturating_add(changed);
+      if state.auto && state.epoch == epoch {
+         state.retries = state.retries.saturating_sub(1);
+         if state.retries == 0 {
+            state.auto = false;
+         }
+      }
       if state.again {
          defer(state.work, state.epoch);
       }

@@ -2,13 +2,13 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.2-rc.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.2-rc.2](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.2) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
 ## Update from an earlier version
 
 If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. When upgrading from v0.1.0, review the two additional [Discord API permissions](#permissions) and choose **Allow and Update**. Your five switches carry over.
 
-Lite now applies updates and switch changes without prompting for a restart. It refreshes cached users automatically when enabled and after each cosmetic switch change. Press **Refresh cached members** manually if an older entry remains. Hiding does not require a restart; restoring a cosmetic that was already stripped from local cache may need new Discord data or a restart. If you installed by URL or file, choose **Install** on the community catalog entry to switch to catalog updates, or repeat the [direct installation](#direct-installation) below.
+Lite now applies updates and switch changes without prompting for a restart. It refreshes cached users automatically when enabled and after each cosmetic switch change, with bounded retries on subsequent member events if the cache was not ready yet. Press **Refresh cached members** manually if an older entry remains. Hiding does not require a restart; restoring a cosmetic that was already stripped from local cache may need new Discord data or a restart. If you installed by URL or file, choose **Install** on the community catalog entry to switch to catalog updates, or repeat the [direct installation](#direct-installation) below.
 
 ## Install from the catalog
 
@@ -22,10 +22,10 @@ Lite now applies updates and switch changes without prompting for a restart. It 
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.2/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2-rc.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2-rc.2/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
 
 ## Choose what to hide
 
@@ -57,7 +57,7 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.1/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.2-rc.2/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
@@ -68,6 +68,6 @@ Sunbird lists **Gateway events** and **Event rewrites** for filtering updates an
 
 ## Development
 
-See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.1) includes the WASM, SHA-256 and optional CSS.
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2-rc.2) includes the WASM, SHA-256 and optional CSS.
 
 [GPL-3.0-or-later](LICENSE)

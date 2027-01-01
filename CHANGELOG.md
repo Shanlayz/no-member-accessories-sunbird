@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.2-rc.2] - 2027-01-01
+
+Live-update candidate. Supersedes RC.1 after an RC.1 user report that enabling the plugin required a restart before cosmetics disappeared.
+
+### Changed
+
+- Replace the single startup cache-refresh attempt with a bounded retry cycle (up to six attempts) driven by post-handler member-list/member events. No timer or restart prompt is used. If the initial refresh runs before the account or cache is ready, a later member event retries it.
+
 ## [0.3.2-rc.1] - 2027-01-01
 
 Live-update candidate. The stable catalog remains on `0.3.1` until live restart-free updates are confirmed.

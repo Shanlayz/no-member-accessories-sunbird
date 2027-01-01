@@ -23,6 +23,7 @@ use sunbird::plugin::{
       Filter,
       Payload,
       Subscription,
+      subscribe,
    },
    log::{
       Level,
@@ -90,11 +91,19 @@ enum Hook {
    Rewrite,
    Channels,
    Members,
+   Observe,
    Work,
 }
 
 // Desktop rewrites READY via the session handler. READY_SUPPLEMENTAL only
 // reaches observation hooks, so registering a rewrite there would do nothing.
+#[cfg(target_arch = "wasm32")]
+const OBSERVED: &[&str] = &[
+   "GUILD_MEMBER_UPDATE",
+   "GUILD_MEMBER_LIST_UPDATE",
+   "GUILD_MEMBERS_CHUNK",
+];
+
 const EVENTS: &[&str] = &[
    "READY",
    "INITIAL_GUILD",
@@ -264,6 +273,17 @@ fn configure(options: &Options) -> Result<(), String> {
    if hooks.is_empty() {
       return Err("No supported member events on this Discord build".to_owned());
    }
+   for &name in OBSERVED {
+      match subscribe(Hook::Observe.into(), name, all) {
+         Ok(subscription) => hooks.push(subscription),
+         Err(_) => {
+            write(
+               Level::Warn,
+               &format!("Refresh observer unavailable: {name}"),
+            )
+         },
+      }
+   }
    SUBSCRIPTIONS.set(hooks);
    RESPONSES.set(responses());
    Ok(())
@@ -302,7 +322,7 @@ struct NoMemberAccessoriesLite;
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.2-rc.1",
+   version: "0.3.2-rc.2",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -340,7 +360,7 @@ impl Plugin for NoMemberAccessoriesLite {
       let options = Options::load();
       configure(&options)?;
       if !selected_fields(&options).is_empty() {
-         refresh::manual(Hook::Work.into());
+         refresh::arm(Hook::Work.into());
       }
       Ok(())
    }
@@ -354,12 +374,19 @@ impl Plugin for NoMemberAccessoriesLite {
          key.as_str(),
          "nameplates" | "clanTags" | "avatarDecorations" | "nameStyles" | "profileThemes"
       ) {
-         refresh::manual(Hook::Work.into());
+         refresh::arm(Hook::Work.into());
       }
    }
 
    async fn account_switched(_user: u64) {
       refresh::reset(Hook::Work.into());
+      refresh::arm(Hook::Work.into());
+   }
+
+   async fn gateway_event(tag: Hook, _payload: &Payload) {
+      if tag == Hook::Observe {
+         refresh::on_event(Hook::Work.into());
+      }
    }
 
    async fn deferred(tag: Hook, _id: u64) {

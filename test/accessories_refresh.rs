@@ -1,6 +1,7 @@
 //! Cached-author refresh runs in its own process, like every harness runtime.
 mod no_member_accessories_lite {
    use plugin_harness::{
+      Event,
       Message,
       scenario,
    };
@@ -40,11 +41,31 @@ mod no_member_accessories_lite {
                .saying("switch-change sentinel"),
          );
          app.setting("nameStyles").switch(false);
-         let from_switch = app.edited().expect("a switch change refreshes cached users");
+         let from_switch = app
+            .edited()
+            .expect("a switch change refreshes cached users");
          assert!(!from_switch.decorated());
          assert_eq!(from_switch.content(), "");
          assert_eq!(from_switch.channel_id(), Some(1));
          app.setting("nameStyles").switch(true);
+
+         app.cache_message(
+            &Message::new(903)
+               .by(person.id())
+               .decorated()
+               .saying("event retry sentinel"),
+         );
+         app.gateway_json(
+            Event::GuildMemberUpdate,
+            &serde_json::json!({
+               "user":{"id":person.id().to_string(),"username":"someone"}
+            })
+            .to_string(),
+         );
+         let from_event = app.edited().expect("a member event retries a refresh");
+         assert!(!from_event.decorated());
+         assert_eq!(from_event.content(), "");
+         assert_eq!(from_event.channel_id(), Some(1));
       }
    );
 }

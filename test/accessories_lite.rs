@@ -427,7 +427,10 @@ fn windows_component() {
       .into_iter()
       .find(|plugin| plugin.name == PLUGIN)
       .unwrap();
-   assert!(!manifest.header.restart, "live updates must not require a restart");
+   assert!(
+      !manifest.header.restart,
+      "live updates must not require a restart"
+   );
    startup();
    #[cfg(not(debug_assertions))]
    bulk();
