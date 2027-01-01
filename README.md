@@ -22,6 +22,18 @@ Lite declares `restart` in its manifest, so Sunbird can restart Discord for you 
 
 Do not confuse this with **Reload All** (reloads plugin code only; does not restart Discord's process or clear in-memory member rows) or **Restart Without Plugins** (in the system tray right-click menu and **Sunbird → Developer → Safe Mode**, which restarts with plugins off for one start).
 
+### If Lite doesn't take effect on the first restart after a catalog install
+
+Because Sunbird loads enabled WASM plugins alphabetically and runs each `init()` in the background while Discord is already receiving startup data, a fresh Lite install alongside many other enabled plugins can miss the initial uncached/unrewritten startup payloads (`READY` over 2 MiB and `READY_SUPPLEMENTAL` are not rewritten by Sunbird). Lite `0.3.1` does not run a cache refresh automatically at startup.
+
+1. First try opening Lite's settings and selecting **Refresh cached members** once Discord has finished loading, then restart once via **Restart Now**.
+2. If it still doesn't apply (the confirmed workaround on Windows):
+   - Remove **No Member Accessories Lite** and **disable all other plugins**.
+   - Restart Discord (**Restart Now** or your launcher).
+   - With no other plugins enabled, install **No Member Accessories Lite** from the catalog and enable **only** it.
+   - Restart Discord again. Confirm clan tags/nameplates are now hidden.
+   - Re-enable your other plugins and restart once more. The cleaned member data now persists in Phoenix's local cache.
+
 ## Update from an earlier version
 
 If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. When upgrading from v0.1.0, review the two additional [Discord API permissions](#permissions) and choose **Allow and Update**. Your five switches carry over.
