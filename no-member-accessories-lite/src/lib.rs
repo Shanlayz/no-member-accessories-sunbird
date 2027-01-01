@@ -124,11 +124,42 @@ const EVENTS: &[&str] = &[
    "CALL_CREATE",
 ];
 
+fn member_candidate_query(fields: &[&str]) -> String {
+   let mut clauses = Vec::new();
+   for (alias, value) in [("m", "m.v"), ("u", "u.v")] {
+      for field in fields {
+         clauses.push(format!(
+            "json_extract(CAST({value} AS TEXT), '$.{field}') IS NOT NULL"
+         ));
+         if alias == "m" {
+            clauses.push(format!(
+               "json_extract(CAST(m.v AS TEXT), '$.user.{field}') IS NOT NULL"
+            ));
+         }
+      }
+      if fields.contains(&"nameplate") {
+         clauses.push(format!(
+            "json_extract(CAST({value} AS TEXT), '$.collectibles.nameplate') IS NOT NULL"
+         ));
+         if alias == "m" {
+            clauses.push(
+               "json_extract(CAST(m.v AS TEXT), '$.user.collectibles.nameplate') IS NOT NULL"
+                  .to_owned(),
+            );
+         }
+      }
+   }
+   format!(
+      "SELECT m.k, CAST(u.v AS TEXT), CAST(m.v AS TEXT) FROM members m LEFT JOIN users u ON \
+       substr(m.k, -20) = u.k WHERE {} LIMIT 10000",
+      clauses.join(" OR ")
+   )
+}
+
 fn selected_fields(options: &Options) -> Vec<&'static str> {
    let mut fields = Vec::with_capacity(7);
    if options.nameplates {
       fields.push("nameplate");
-      fields.push("nameplate_sku_id");
    }
    if options.clan_tags {
       fields.push("primary_guild");
@@ -136,13 +167,9 @@ fn selected_fields(options: &Options) -> Vec<&'static str> {
    }
    if options.avatar_decorations {
       fields.push("avatar_decoration_data");
-      fields.push("avatar_decoration_sku_id");
    }
    if options.name_styles {
       fields.push("display_name_styles");
-      fields.push("display_name_font_id");
-      fields.push("display_name_effect_id");
-      fields.push("display_name_colors");
    }
    if options.profile_themes {
       fields.push("theme_colors");
@@ -276,7 +303,7 @@ struct NoMemberAccessoriesLite;
    grants: [rewrite, discord_write],
    restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.1-rc.1",
+   version: "0.3.1-rc.2",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -467,34 +494,42 @@ mod tests {
    fn selected_fields_leave_unrelated_collectibles_alone() {
       assert_eq!(selected_fields(&all_options()), [
          "nameplate",
-         "nameplate_sku_id",
          "primary_guild",
          "clan",
          "avatar_decoration_data",
-         "avatar_decoration_sku_id",
          "display_name_styles",
-         "display_name_font_id",
-         "display_name_effect_id",
-         "display_name_colors",
          "theme_colors",
          "profile_effect",
       ]);
    }
 
    #[test]
-   fn flattened_member_cosmetics_clear_without_touching_roles_or_presence() {
+   fn cache_refresh_query_selects_decorated_members_without_arbitrary_first_rows() {
       let fields = selected_fields(&all_options());
-      let input = r#"{"member":{"nameplate_sku_id":"123","avatar_decoration_sku_id":"234","display_name_font_id":3,"display_name_effect_id":2,"display_name_colors":[1,2],"roles":["5"],"nick":"keep"},"presence":{"nameplate_sku_id":"123","status":"online","client_status":{"desktop":"online"}}}"#;
-      let output = filter::rewrite(input, &fields, false).expect("flattened member cosmetics");
-      assert!(output.contains(r#""nameplate_sku_id":null"#));
-      assert!(output.contains(r#""avatar_decoration_sku_id":null"#));
-      assert!(output.contains(r#""display_name_font_id":null"#));
-      assert!(output.contains(r#""display_name_effect_id":null"#));
-      assert!(output.contains(r#""display_name_colors":null"#));
-      assert!(output.contains(r#""roles":["5"]"#));
-      assert!(output.contains(r#""nick":"keep""#));
-      assert!(output.contains(r#""status":"online""#));
-      assert!(output.contains(r#""client_status":{"desktop":"online"}"#));
+      let query = member_candidate_query(&fields);
+      assert!(query.contains("LEFT JOIN users u"), "{query}");
+      assert!(query.contains("LIMIT 10000"), "{query}");
+      assert!(query.contains("'$.collectibles.nameplate'"), "{query}");
+      assert!(query.contains("'$.user.collectibles.nameplate'"), "{query}");
+      assert!(query.contains("'$.display_name_styles'"), "{query}");
+      assert!(!query.contains("LIMIT 4096"), "{query}");
+   }
+
+   #[test]
+   fn edit_only_flattened_fields_do_not_count_as_model() {
+      let fields = selected_fields(&all_options());
+      for field in [
+         "nameplate_sku_id",
+         "avatar_decoration_sku_id",
+         "display_name_font_id",
+         "display_name_effect_id",
+         "display_name_colors",
+      ] {
+         assert!(
+            !fields.contains(&field),
+            "{field} is an edit field, not a model field"
+         );
+      }
    }
 
    #[test]
@@ -506,11 +541,7 @@ mod tests {
       };
       assert_eq!(selected_fields(&options), [
          "avatar_decoration_data",
-         "avatar_decoration_sku_id",
          "display_name_styles",
-         "display_name_font_id",
-         "display_name_effect_id",
-         "display_name_colors",
          "theme_colors",
          "profile_effect",
       ]);

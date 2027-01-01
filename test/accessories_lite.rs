@@ -29,9 +29,7 @@ fn user() -> Value {
       "clan":{"tag":"TAG"},
       "avatar_decoration_data":{"asset":"a_frame","sku_id":"34","expires_at":null},
       "collectibles":{"nameplate":{"asset":"plate","sku_id":"12"},"other":{"id":"56"}},
-      "nameplate_sku_id":"12", "avatar_decoration_sku_id":"34",
-      "display_name_styles":{"font_id":1,"effect_id":2,"colors":[11,22]},
-      "display_name_font_id":1, "display_name_effect_id":2, "display_name_colors":[11,22]
+      "display_name_styles":{"font_id":1,"effect_id":2,"colors":[11,22]}
    })
 }
 
@@ -41,10 +39,7 @@ fn clean_user() -> Value {
       "banner":"banner", "accent_color":123, "public_flags":64,
       "primary_guild":{"identity_enabled":false},
       "clan":null, "avatar_decoration_data":null,
-      "collectibles":{"nameplate":null,"other":{"id":"56"}},
-      "nameplate_sku_id":null, "avatar_decoration_sku_id":null,
-      "display_name_styles":null, "display_name_font_id":null,
-      "display_name_effect_id":null, "display_name_colors":null
+      "collectibles":{"nameplate":null,"other":{"id":"56"}}, "display_name_styles":null
    })
 }
 
@@ -146,14 +141,9 @@ fn bulk() {
 fn updates(session: &Session) {
    let member = json!({"user":user(),"nick":"member","roles":["5"],"avatar":"guild-face",
       "avatar_decoration_data":{"asset":"guild"},"collectibles":{"nameplate":{"asset":"plate"}},
-      "nameplate_sku_id":"12", "avatar_decoration_sku_id":"34",
-      "display_name_styles":{"font_id":3}, "display_name_font_id":3,
-      "display_name_effect_id":3, "display_name_colors":[3,4]});
+      "display_name_styles":{"font_id":3}});
    let clean = json!({"user":clean_user(),"nick":"member","roles":["5"],"avatar":"guild-face",
-      "avatar_decoration_data":null,"collectibles":{"nameplate":null},
-      "nameplate_sku_id":null, "avatar_decoration_sku_id":null,
-      "display_name_styles":null, "display_name_font_id":null,
-      "display_name_effect_id":null, "display_name_colors":null});
+      "avatar_decoration_data":null,"collectibles":{"nameplate":null},"display_name_styles":null});
    for event in ["GUILD_MEMBER_ADD", "GUILD_MEMBER_UPDATE"] {
       assert_eq!(frame(session, event, &member), clean, "{event}");
    }
@@ -182,27 +172,17 @@ fn updates(session: &Session) {
    );
    let with_presence = |person: &Value, nameplate: Value| {
       json!({"ops":[{"op":"UPDATE","item":{"member":person,"presence":{
-         "nameplate_sku_id":nameplate,"avatar_decoration_sku_id":"34",
-         "display_name_font_id":3,"display_name_effect_id":3,"display_name_colors":[3,4],
+         "collectibles":{"nameplate":nameplate},
          "status":"online","client_status":{"desktop":"online"}
       }}}]})
    };
-   let mut expected_presence = with_presence(&clean, Value::Null);
-   for key in [
-      "avatar_decoration_sku_id",
-      "display_name_font_id",
-      "display_name_effect_id",
-      "display_name_colors",
-   ] {
-      expected_presence["ops"][0]["item"]["presence"][key] = Value::Null;
-   }
    assert_eq!(
       frame(
          session,
          "GUILD_MEMBER_LIST_UPDATE",
          &with_presence(&member, json!("12"))
       ),
-      expected_presence
+      with_presence(&clean, Value::Null)
    );
    for event in [
       "PRESENCE_UPDATE",
@@ -364,20 +344,9 @@ fn settings(session: &Session) {
    assert_eq!(get(PROFILE, &source), filtered);
    let categories: [(&str, &[&str]); 5] = [
       ("clanTags", &["/user/primary_guild", "/user/clan"]),
-      ("nameplates", &[
-         "/user/collectibles/nameplate",
-         "/user/nameplate_sku_id",
-      ]),
-      ("avatarDecorations", &[
-         "/user/avatar_decoration_data",
-         "/user/avatar_decoration_sku_id",
-      ]),
-      ("nameStyles", &[
-         "/user/display_name_styles",
-         "/user/display_name_font_id",
-         "/user/display_name_effect_id",
-         "/user/display_name_colors",
-      ]),
+      ("nameplates", &["/user/collectibles/nameplate"]),
+      ("avatarDecorations", &["/user/avatar_decoration_data"]),
+      ("nameStyles", &["/user/display_name_styles"]),
       ("profileThemes", &[
          "/user_profile/profile_effect",
          "/user_profile/theme_colors",

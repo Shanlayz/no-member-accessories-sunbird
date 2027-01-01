@@ -16,7 +16,10 @@ use crate::{
          current_user,
          defer,
       },
-      json::Value,
+      json::{
+         Kind,
+         Value,
+      },
       log::{
          Level,
          write,
@@ -72,7 +75,8 @@ pub(super) fn refreshed() -> u32 {
    STATE.with_borrow(|state| state.refreshed)
 }
 
-/// Manually inspect cached guild members, users and message authors on this account.
+/// Manually inspect cached guild members, users and message authors on this
+/// account.
 pub(super) fn manual(work: u32) -> bool {
    if !enabled() {
       return false;
@@ -192,7 +196,13 @@ async fn refresh_one(message: u64, target: Destination, epoch: u64) -> bool {
 
 /// Rebuild one member update only from this account's cached member and user.
 /// Nicknames, roles, timeouts and other member state stay exactly as cached.
-fn refresh_member(key: &str, user: &str, member: &str, target: Destination, epoch: u64) -> bool {
+fn refresh_member(
+   key: &str,
+   cached_user: Option<&str>,
+   member: &str,
+   target: Destination,
+   epoch: u64,
+) -> bool {
    if !active(epoch, target) {
       return false;
    }
@@ -205,7 +215,12 @@ fn refresh_member(key: &str, user: &str, member: &str, target: Destination, epoc
    let Some(member) = Value::parse(member) else {
       return false;
    };
-   let Some(user) = Value::parse(user) else {
+   let embedded_user = member
+      .get("user")
+      .filter(|value| value.kind() == Kind::Object);
+   let has_embedded_user = embedded_user.is_some();
+   let user = embedded_user.or_else(|| cached_user.and_then(Value::parse));
+   let Some(user) = user else {
       return false;
    };
    let Some(id) = user.get("id").and_then(|id| id.unsigned()) else {
@@ -219,7 +234,9 @@ fn refresh_member(key: &str, user: &str, member: &str, target: Destination, epoc
    {
       return false;
    }
-   member.set("user", &user.to_text());
+   if !has_embedded_user {
+      member.set("user", &user.to_text());
+   }
    member.set("guild_id", &format!("\"{guild}\""));
    member.set("user_id", &format!("\"{id}\""));
    // A member update is not a presence update. Never replay stale presence.
@@ -247,15 +264,8 @@ fn refresh_member(key: &str, user: &str, member: &str, target: Destination, epoc
 }
 
 async fn refresh_members(target: Destination, epoch: u64) -> u32 {
-   let rows = sql(
-      format!(
-         "SELECT m.k, CAST(u.v AS TEXT), CAST(m.v AS TEXT) FROM members m JOIN users u ON \
-          substr(m.k, -20) = u.k WHERE json_type(CAST(u.v AS TEXT), '$.id') = 'text' LIMIT \
-          {PEOPLE_LIMIT}"
-      ),
-      Vec::new(),
-   )
-   .await;
+   let fields = super::FILTER.with_borrow(|fields| fields.clone());
+   let rows = sql(super::member_candidate_query(&fields), Vec::new()).await;
    let rows = match rows {
       Ok(rows) => rows,
       Err(error) => {
@@ -271,10 +281,11 @@ async fn refresh_members(target: Destination, epoch: u64) -> u32 {
       let [key, user, member] = row.as_slice() else {
          continue;
       };
-      let (Some(key), Some(user), Some(member)) = (text(key), text(user), text(member)) else {
+      let (Some(key), Some(member)) = (text(key), text(member)) else {
          continue;
       };
-      if refresh_member(&key, &user, &member, target, epoch) {
+      let cached_user = text(user);
+      if refresh_member(&key, cached_user.as_deref(), &member, target, epoch) {
          changed = changed.saturating_add(1);
       }
    }

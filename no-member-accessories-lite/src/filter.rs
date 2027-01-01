@@ -101,13 +101,10 @@ impl<'a> Input<'a> {
 
 fn category(key: &str) -> Option<usize> {
    match key {
-      "nameplate" | "nameplate_sku_id" => Some(0),
+      "nameplate" => Some(0),
       "primary_guild" | "clan" => Some(1),
-      "avatar_decoration_data" | "avatar_decoration_sku_id" => Some(2),
-      "display_name_styles"
-      | "display_name_font_id"
-      | "display_name_effect_id"
-      | "display_name_colors" => Some(3),
+      "avatar_decoration_data" => Some(2),
+      "display_name_styles" => Some(3),
       "theme_colors" | "profile_effect" => Some(4),
       _ => None,
    }

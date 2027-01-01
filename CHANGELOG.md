@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.1-rc.2] - 2027-01-01
+
+Release candidate. Supersedes `0.3.1-rc.1`; live Windows confirmation is still required before a stable catalog update.
+
+### Fixed
+
+- Select cached members with `LEFT JOIN users` and a cosmetic-field `WHERE` filter, removing the arbitrary first-4,096-rows cutoff and allowing member-only cache records without a `users` row.
+- Preserve a member's own embedded `user` object rather than replacing it with a different cached user record.
+- Remove `nameplate_sku_id`, `avatar_decoration_sku_id` and flattened `display_name_*` edit fields from selected filters. Direct merge tests on Phoenix show these fields are ignored by the model, so their activity counts were misleading.
+
+### Evidence
+
+- Phoenix's `GUILD_MEMBER_UPDATE` wrapper accepts the synthetic member and its inner merge clears nameplate, decoration, display style and clan tag when they are set in the user/collectibles model. It ignores outer edit-only fields. Actual remaining-nameplate and font rendering on Windows remains unverified.
+
 ## [0.3.1-rc.1] - 2027-01-01
 
 Release candidate. Live Windows confirmation is required before a stable catalog update.
