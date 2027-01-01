@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.2-rc.1] - 2027-01-01
+
+Live-update candidate. The stable catalog remains on `0.3.1` until live restart-free updates are confirmed.
+
+### Changed
+
+- Omit `restart: true`, so enabling Lite or changing cosmetic switches no longer offers a Discord restart.
+- Automatically run the cached-user refresh when Lite is enabled and after each of the five cosmetic switch changes. The manual **Refresh cached members** button remains available.
+
+### Note
+
+- Hiding is applied live. Restoring a cosmetic value already removed from local cache still requires new Discord data or an optional restart; Lite cannot reconstruct data it never saved.
+
 ## [0.3.1] - 2027-01-01
 
 Promotes the `0.3.1-rc.2` component to stable. The user confirmed live in a server member list on Windows that both remaining nameplates and clan tags disappeared. App-wide fonts (JetBrains Mono) and role colors remain by design.

@@ -32,6 +32,19 @@ mod no_member_accessories_lite {
          assert!(!repeated.decorated());
          assert_eq!(repeated.content(), "");
          assert_eq!(repeated.channel_id(), Some(1));
+
+         app.cache_message(
+            &Message::new(902)
+               .by(person.id())
+               .decorated()
+               .saying("switch-change sentinel"),
+         );
+         app.setting("nameStyles").switch(false);
+         let from_switch = app.edited().expect("a switch change refreshes cached users");
+         assert!(!from_switch.decorated());
+         assert_eq!(from_switch.content(), "");
+         assert_eq!(from_switch.channel_id(), Some(1));
+         app.setting("nameStyles").switch(true);
       }
    );
 }

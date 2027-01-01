@@ -301,9 +301,8 @@ struct NoMemberAccessoriesLite;
 #[sunbird_sdk::plugin(
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
-   restart: true,
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.1",
+   version: "0.3.2-rc.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -338,12 +337,24 @@ impl Plugin for NoMemberAccessoriesLite {
          });
       }
       settings::define(&specs);
-      configure(&Options::load())
+      let options = Options::load();
+      configure(&options)?;
+      if !selected_fields(&options).is_empty() {
+         refresh::manual(Hook::Work.into());
+      }
+      Ok(())
    }
 
-   async fn setting_changed(_key: String, _value: settings::Value) {
+   async fn setting_changed(key: String, _value: settings::Value) {
       if let Err(error) = configure(&Options::load()) {
          toast(&error);
+         return;
+      }
+      if matches!(
+         key.as_str(),
+         "nameplates" | "clanTags" | "avatarDecorations" | "nameStyles" | "profileThemes"
+      ) {
+         refresh::manual(Hook::Work.into());
       }
    }
 
