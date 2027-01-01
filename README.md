@@ -2,7 +2,7 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.2](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.3-rc.1 (RC)](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.3-rc.1) · [Stable v0.3.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
 ## Update from an earlier version
 
@@ -22,10 +22,10 @@ Lite now applies updates and switch changes without prompting for a restart. It 
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.3-rc.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.2/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.3-rc.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin; no restart is required for hiding. URL and file installs require manual updates.
 
 ## Choose what to hide
 
@@ -39,7 +39,7 @@ Open the gear beside **No Member Accessories Lite**. All five switches start on 
 | Remove display-name styles | Custom fonts, colors and name effects |
 | Remove profile-theme effects | Profile theme colors and animated effects |
 
-Incoming data is filtered automatically. For people restored from the local cache, select **Refresh cached members**. Lite reads cached guild members and users, plus cached message authors, then queues account-scoped local updates; for member lists it also queues a local `GUILD_MEMBER_LIST_UPDATE` `INVALIDATE` on observed list IDs to trigger Phoenix's native `SYNC` resync (filtered by Lite's gateway filter) and invalidates member-row decorators to redraw the live list. It does not fetch profiles or replay message text. People without cached member/user or message records still depend on incoming-event filtering. Cache refresh is deliberately manual: background SQL work can exceed Sunbird's short gateway-rewrite wait and let a member event through unfiltered. Turning off all five switches stops event listening and cancels a pending manual refresh. The optional CSS below is independent.
+Incoming data is filtered automatically, and Lite also refreshes cached users/members on init and switch changes (plus **Refresh cached members** on demand). It queues account-scoped local `GUILD_MEMBER_UPDATE` and detached `MESSAGE_UPDATE` updates and, for observed member-list positions (`index -> user_id` learned from `SYNC`/`UPDATE` frames), local `GUILD_MEMBER_LIST_UPDATE` `UPDATE` ops with cleaned cached member objects. Local list updates never use `INVALIDATE`, never mark ranges unsynced and never request `SYNC` chunks from Discord — so there is no skeleton reload or network chunk loading. Position knowledge is dropped if Discord shifts or invalidates positions. It does not fetch profiles, replay message text or apply theme CSS. People without cached member/user records still depend on incoming-event filtering, and rows loaded before enable whose positions Lite has not observed yet update once Discord syncs those positions. Background SQL work runs off the gateway rewrite path so rapid member events are not delayed past Sunbird's short rewrite wait. Turning off all five switches stops event listening and list updates. The optional CSS below is independent.
 
 ## Check that filtering is active
 
@@ -57,7 +57,7 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.2/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.3-rc.1/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
@@ -68,6 +68,6 @@ Sunbird lists **Gateway events** and **Event rewrites** for filtering updates an
 
 ## Development
 
-See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.2) includes the WASM, SHA-256 and optional CSS.
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.3-rc.1) includes the WASM, SHA-256 and optional CSS.
 
 [GPL-3.0-or-later](LICENSE)

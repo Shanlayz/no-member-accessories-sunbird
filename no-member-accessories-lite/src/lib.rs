@@ -256,7 +256,7 @@ fn responses() -> Vec<Interceptor> {
 
 #[cfg(target_arch = "wasm32")]
 fn configure(options: &Options) -> Result<(), String> {
-   refresh::reset(Hook::Work.into());
+   refresh::reset(Hook::Work.into(), false);
    let fields = selected_fields(options);
    if fields.is_empty() {
       FILTER.set(Vec::new());
@@ -359,7 +359,7 @@ struct NoMemberAccessoriesLite;
    platform: "windows-x86_64",
    grants: [rewrite, discord_write],
    description: "Hide selected nameplates, clan tags, avatar decorations, name styles and profile effects locally",
-   version: "0.3.2",
+   version: "0.3.3-rc.1",
    min_sunbird: "2026.12.31.0135",
    author: "Shanlayz",
    tags: Hook,
@@ -416,17 +416,23 @@ impl Plugin for NoMemberAccessoriesLite {
    }
 
    async fn account_switched(_user: u64) {
-      refresh::reset(Hook::Work.into());
+      refresh::reset(Hook::Work.into(), true);
       refresh::arm(Hook::Work.into());
    }
 
    async fn gateway_event(tag: Hook, payload: &Payload) {
       if tag == Hook::Observe {
-         if payload.event() == "GUILD_MEMBER_LIST_UPDATE"
-            && let Some(guild) = payload.guild()
-            && let Some(list_id) = payload.json().get("id").and_then(|id| id.text())
-         {
-            refresh::note_list(guild, list_id);
+         let mut sync_learned = false;
+         if payload.event() == "GUILD_MEMBER_LIST_UPDATE" {
+            let json = payload.json();
+            if let Some(guild) = payload.guild()
+               && let Some(list_id) = json.get("id").and_then(|id| id.text())
+            {
+               sync_learned = refresh::note_list_event(guild, list_id, &json);
+            }
+         }
+         if sync_learned {
+            refresh::on_sync_learned(Hook::Work.into());
          }
          refresh::on_event(Hook::Work.into());
       }

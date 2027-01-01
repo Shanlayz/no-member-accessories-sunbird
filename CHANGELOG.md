@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.3-rc.1] - 2027-01-01
+
+Release candidate replacing the broken `0.3.2` member-list resync approach.
+
+### Fixed
+
+- **Removed `INVALIDATE` completely.** `0.3.2` forced Phoenix to mark member-list ranges unsynced and re-download `SYNC` chunks from Discord, which caused skeleton placeholders, slow chunk-by-chunk loading, and duplicate member rows when overlapping live updates.
+- **Position-safe local `UPDATE` ops instead.** Lite learns exact `index -> user_id` positions from observed `SYNC` and `UPDATE` list frames (skipping group header indices and bounds beyond loaded positions) and emits account-scoped local `GUILD_MEMBER_LIST_UPDATE` `UPDATE` ops with matching `index` and cleaned `member` objects built from cached `members`/`users` data. These run entirely locally, merge into user/member stores and emit Phoenix's native per-index member-list update notifications without marking ranges unsynced or requesting network `SYNC`s.
+- **Stale position safety.** Position knowledge for a list is cleared whenever Discord sends position-shifting or invalidating ops (`INSERT`, `DELETE`, `INVALIDATE`) until a fresh `SYNC` re-establishes positions, and `groups`, `member_count` and `online_count` are omitted from local frames so group counts and totals are untouched.
+- **Bounded, loop-free delivery.** Local list `UPDATE`s run on explicit cycles (init/enable, switch change, manual refresh, account switch) with a bounded follow-up when fresh `SYNC` positions are learned, and never fire while all cosmetic switches are off.
+
+## [0.3.2] - 2027-01-01
+
+> **Superseded — withdrawn from stable catalog.** Can cause skeleton reloads, chunk-by-chunk list loading and duplicate member rows due to `INVALIDATE` resync overlapping live updates. Use `0.3.1` or the `0.3.3-rc.1` release candidate instead.
+
 ## [0.3.2] - 2027-01-01
 
 First stable release with restart-free live hiding on Sunbird v0.9.0, confirmed live on Windows.

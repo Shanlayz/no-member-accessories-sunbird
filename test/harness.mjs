@@ -35,7 +35,7 @@ function check(directory, crate, name) {
 }
 
 // Temporarily expose named gateway frames and raw taken payloads on App so
-// tests can exercise GUILD_MEMBER_LIST_UPDATE observation and INVALIDATE output.
+// tests can exercise GUILD_MEMBER_LIST_UPDATE observation and local UPDATE output.
 // Original source is restored verbatim in finally.
 const appPath = join(cwd, "crates", "plugin-harness", "src", "app.rs");
 const appOriginal = readFileSync(appPath, "utf8");
