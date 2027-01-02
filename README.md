@@ -2,23 +2,15 @@
 
 Hide nameplates, clan tags, avatar decorations, display-name styles and profile effects in your local view of Discord Phoenix. Choose each category independently. Other people still see your profile as you set it.
 
-**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Test Lite v0.3.4-rc.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.4-rc.1) · [Stable v0.3.1](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
+**Windows x86-64** · [Sunbird v0.9.0](https://github.com/sunbird-tools/sunbird/releases/tag/v0.9.0) · [Download Lite v0.3.4](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.4) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Shanlayz/no-member-accessories-sunbird/issues)
 
-## Candidate build: v0.3.4-rc.1 (automatic startup cache refresh)
+## What's new in v0.3.4 (automatic startup refresh)
 
-`v0.3.4-rc.1` is a release candidate for users hit by the first-restart issue below. It keeps `0.3.1` unchanged in how it hides cosmetics (restart-based, same five switches, same four permissions, **no `INVALIDATE`**, no member-list `UPDATE` ops, no theme CSS changes) and adds one thing: **it automatically runs the existing "Refresh cached members" worker after startup settles** (~6s, ~20s and ~45s after startup, ~4s after switch changes, ~8s after account switches). It also yields briefly every 64 member rows so it does not hold up gateway filtering.
+`0.3.4` keeps `0.3.1`'s restart-based filtering unchanged (same five switches, same four permissions, **no `INVALIDATE`**, no member-list `UPDATE` ops, no theme CSS writes) and adds automatic runs of the existing **Refresh cached members** worker after startup settles (~6s, ~20s and ~45s after startup, ~4s after switch changes, ~8s after account switches). It also yields briefly every 64 member rows so it does not hold up gateway filtering.
 
-After a plain catalog install → enable → **Restart Now**, give Discord ~15–45 seconds after login to finish its automatic passes. There is no need to uninstall Lite or disable other plugins. Manual **Refresh cached members** still works immediately. The stable catalog continues to serve `0.3.1` until `0.3.4-rc.1` is confirmed live.
+Install from the catalog, enable Lite, and restart once with **Restart Now**. Even with other plugins enabled there is no need to uninstall Lite or disable other plugins — give Discord ~15–45 seconds after login to finish its automatic passes. Manual **Refresh cached members** still works immediately. Confirmed live on Windows with other plugins enabled on a normal install and restart.
 
-Direct install URL for this candidate:
-
-```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.4-rc.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
-```
-
-SHA-256: `9f060497c0d70667fe71d2db1f721460fdd2acf5136e16013811074c282c517c`
-
-## Before and after (live on Windows, v0.3.1)
+## Before and after (live on Windows)
 
 Clan tags and nameplates are hidden in the member list, while role colors, APP badges, avatars, presence and group headers stay intact. No skeletons, no chunk reloading, no duplicate rows.
 
@@ -36,23 +28,15 @@ Lite declares `restart` in its manifest, so Sunbird can restart Discord for you 
 
 Do not confuse this with **Reload All** (reloads plugin code only; does not restart Discord's process or clear in-memory member rows) or **Restart Without Plugins** (in the system tray right-click menu and **Sunbird → Developer → Safe Mode**, which restarts with plugins off for one start).
 
-### On `0.3.1`: if Lite doesn't take effect on the first restart after a catalog install (`0.3.4-rc.1` automates recovery)
+### If tags still show after restarting
 
-Because Sunbird loads enabled WASM plugins alphabetically and runs each `init()` in the background while Discord is already receiving startup data, a fresh Lite install alongside many other enabled plugins can miss the initial uncached/unrewritten startup payloads (`READY` over 2 MiB and `READY_SUPPLEMENTAL` are not rewritten by Sunbird). Lite `0.3.1` does not run a cache refresh automatically at startup.
-
-1. First try opening Lite's settings and selecting **Refresh cached members** once Discord has finished loading, then restart once via **Restart Now**.
-2. If it still doesn't apply (the confirmed workaround on Windows):
-   - Remove **No Member Accessories Lite** and **disable all other plugins**.
-   - Restart Discord (**Restart Now** or your launcher).
-   - With no other plugins enabled, install **No Member Accessories Lite** from the catalog and enable **only** it.
-   - Restart Discord again. Confirm clan tags/nameplates are now hidden.
-   - Re-enable your other plugins and restart once more. The cleaned member data now persists in Phoenix's local cache.
+`0.3.4` runs automatic cache-refresh passes in the first ~45 seconds after startup. If a member list still shows selected cosmetics after that, press **Refresh cached members** once in Lite's settings or switch channels to trigger fresh member-list data through Lite's filter, then restart once via **Restart Now**. Make sure overlapping cosmetic-hiding plugins (such as **No Profile Themes** or the older JavaScript edition) are disabled.
 
 ## Update from an earlier version
 
 If you installed Lite from the [community catalog](https://github.com/Shanlayz/sunbird-plugins), open **Settings → Sunbird**, choose **Check for Updates**, then **Apply Updates**. When upgrading from v0.1.0, review the two additional [Discord API permissions](#permissions) and choose **Allow and Update**. Your five switches carry over.
 
-After updating, open Lite's settings and select **Refresh cached members**. A full Phoenix restart is still recommended if startup cosmetics remain. If you installed by URL or file, choose **Install** on the community catalog entry to switch to catalog updates, or repeat the [direct installation](#direct-installation) below. If you installed withdrawn experimental `0.3.2` or `0.3.3-rc.1`, reinstall **`0.3.1`** and **quit Phoenix completely and reopen it** to clear in-memory list state.
+Restart Discord once after updating (use Sunbird's **Restart Now** prompt when leaving settings). Lite `0.3.4` then cleans startup-cached rows automatically over the first ~45 seconds; you can also press **Refresh cached members** once manually. If you installed by URL or file, choose **Install** on the community catalog entry to switch to catalog updates, or repeat the [direct installation](#direct-installation) below. If you installed withdrawn experimental `0.3.2` or `0.3.3` builds, update to `0.3.4` and restart Discord completely.
 
 ## Install from the catalog
 
@@ -66,10 +50,10 @@ After updating, open Lite's settings and select **Refresh cached members**. A fu
 Open **Settings → Sunbird → Plugins → Install from URL** and paste:
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.1/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.4/no-member-accessories-lite/dist/no-member-accessories-lite.wasm
 ```
 
-For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.1/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Discord (click **Restart Now** in Sunbird's prompt when leaving settings, or restart through your launcher). URL and file installs require manual updates.
+For offline installation, download [no-member-accessories-lite.wasm](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/download/v0.3.4/no-member-accessories-lite.wasm) and choose **Install from File**. Enable the plugin and restart Discord (click **Restart Now** in Sunbird's prompt when leaving settings, or restart through your launcher). URL and file installs require manual updates.
 
 ## Choose what to hide
 
@@ -83,7 +67,7 @@ Open the gear beside **No Member Accessories Lite**. All five switches start on 
 | Remove display-name styles | Custom fonts, colors and name effects |
 | Remove profile-theme effects | Profile theme colors and animated effects |
 
-Incoming data is filtered automatically. For people restored from the local cache, select **Refresh cached members**. Lite reads cached guild members and users, plus cached message authors, then queues account-scoped local updates; it does not fetch profiles or replay message text. People without cached member/user or message records still depend on incoming-event filtering. Cache refresh is deliberately manual: background SQL work can exceed Sunbird's short gateway-rewrite wait and let a member event through unfiltered. Turning off all five switches stops event listening and cancels a pending manual refresh. The optional CSS below is independent.
+Incoming data is filtered automatically. For people restored from the local cache, select **Refresh cached members**. Lite reads cached guild members and users, plus cached message authors, then queues account-scoped local updates; it does not fetch profiles or replay message text. People without cached member/user or message records still depend on incoming-event filtering. Cache refresh also runs automatically on a bounded schedule after startup, switch changes and account switches, yielding the plugin store every 64 member rows so incoming gateway events are not held past Sunbird's 20 ms rewrite lock wait. Turning off all five switches stops event listening and cancels pending refresh work. The optional CSS below is independent.
 
 ## Check that filtering is active
 
@@ -101,7 +85,7 @@ Two CSS rules hide **avatar decorations and DM nameplates**. They worked in an e
 - **Using the default appearance?** Under **Sunbird → Themes → Install from URL**, paste the link below and enable the imported theme. Sunbird displays one theme at a time. The standalone file contains both rules.
 
 ```text
-https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/v0.3.1/no-member-accessories-lite/accessories.theme.css
+https://raw.githubusercontent.com/Shanlayz/no-member-accessories-sunbird/refs/tags/v0.3.4/no-member-accessories-lite/accessories.theme.css
 ```
 
 To undo the CSS, remove the pasted rules or disable the standalone theme. If MonoFit keeps an old layout on screen, turn off its **Enable live layout** switch and reload your theme.
@@ -112,6 +96,6 @@ Sunbird lists **Gateway events** and **Event rewrites** for filtering updates an
 
 ## Development
 
-See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.1) includes the WASM, SHA-256 and optional CSS.
+See the [build and test guide](no-member-accessories-lite/README.md) for the pinned SDK, filtering scope, runtime tests and verification checklist. The [release](https://github.com/Shanlayz/no-member-accessories-sunbird/releases/tag/v0.3.4) includes the WASM, SHA-256 and optional CSS.
 
 [GPL-3.0-or-later](LICENSE)

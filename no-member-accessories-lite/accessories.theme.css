@@ -2,7 +2,7 @@
  * @name No Member Accessories Lite
  * @description Hide avatar decorations and direct message nameplates.
  * @author Shanlayz
- * @version 0.3.4-rc.1
+ * @version 0.3.4
  * @source https://github.com/Shanlayz/no-member-accessories-sunbird
  */
 #decoration { opacity: 0; width: 0px; height: 0px; }

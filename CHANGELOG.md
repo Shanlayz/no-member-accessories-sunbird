@@ -1,6 +1,8 @@
 # Changelog
 
-## [0.3.4-rc.1] - 2027-01-01 (release candidate)
+## [0.3.4] - 2027-01-02
+
+Promotes `0.3.4-rc.1` to stable unchanged. Confirmed live on Windows x86-64 (Sunbird v0.9.0) with the user's other plugins enabled: a normal catalog-style install followed by one restart hid clan tags and nameplates without disabling other plugins or pressing Refresh cached members.
 
 Fixes the startup timing race where installing `0.3.1` from the plugin catalog alongside other enabled plugins and restarting did not hide cached cosmetics (until Lite was installed and restarted with all other plugins disabled).
 
@@ -9,7 +11,7 @@ Fixes the startup timing race where installing `0.3.1` from the plugin catalog a
 - Worker yields the store every 64 member rows (`sleep(2ms)`) so incoming gateway rewrites are not held past Sunbird's 20 ms rewrite lock wait.
 - Passes are idempotent: members/authors that are already clean produce zero local updates, and message text is still never replayed.
 
-Current supported stable release: **`0.3.1`** (restart Discord after enabling so cached member-list cosmetics are filtered from startup).
+Current supported stable release: **`0.3.4`** (restart Discord after enabling via Sunbird's **Restart Now** prompt; automatic cache refresh runs after startup). Supersedes prerelease `0.3.4-rc.1` and safe-but-manual `0.3.1`.
 
 ### Withdrawn experimental releases (not recommended)
 
